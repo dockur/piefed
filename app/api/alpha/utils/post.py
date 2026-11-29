@@ -562,7 +562,7 @@ def get_post_list(auth, data, user_id=None, search_type='Posts') -> dict:
         post_ids = db.session.execute(text(sql), post_query_parameters).scalars().all()
         has_next_page = len(post_ids) > page + 1 * limit
         post_ids = paginate_post_ids(post_ids, page - 1, page_length=limit)
-        posts = post_ids_to_models(post_ids, sort.lower()).all()
+        posts = post_ids_to_models(post_ids, sort.lower(), segregate_instance_stickies=segregate_instance_stickies).all()
     else:
         posts = posts.paginate(page=page, per_page=limit, error_out=False)
 
@@ -1121,7 +1121,7 @@ def get_post_list2(auth, data, user_id=None, search_type='Posts') -> dict:
         return {"posts": [], "next_page": None}
 
     post_ids = [r['id'] for r in post_rows]
-    author_ids = list(set(r['user_id'] for r in post_rows if r['user_id']))
+    # author_ids = list(set(r['user_id'] for r in post_rows if r['user_id']))
 
     server_url = current_app.config['SERVER_URL']
 
@@ -1188,8 +1188,10 @@ def get_post_list2(auth, data, user_id=None, search_type='Posts') -> dict:
             pid = row['post_id']
             if pid not in poll_map:
                 d = {'mode': row['mode'], 'local_only': row['local_only'], 'choices': []}
-                if row['end_poll']: d['end_poll'] = _iso(row['end_poll'])
-                if row['latest_vote']: d['latest_vote'] = _iso(row['latest_vote'])
+                if row['end_poll']: 
+                        d['end_poll'] = _iso(row['end_poll'])
+                if row['latest_vote']: 
+                        d['latest_vote'] = _iso(row['latest_vote'])
                 poll_map[pid] = d
             if row['choice_id'] is not None:
                 poll_map[pid]['choices'].append({
@@ -1224,13 +1226,20 @@ def get_post_list2(auth, data, user_id=None, search_type='Posts') -> dict:
                 'full': row['full'], 'join_mode': row['join_mode'],
                 'anonymous_participation': row['anonymous_participation'], 'online': row['online'],
             }
-            if row['end']: d['end'] = _iso(row['end'])
-            if row['online_link']: d['online_link'] = row['online_link']
-            if row['external_participation_url']: d['external_participation_url'] = row['external_participation_url']
-            if row['buy_tickets_link']: d['buy_tickets_link'] = row['buy_tickets_link']
-            if row['event_fee_currency']: d['event_fee_currency'] = row['event_fee_currency']
-            if row['event_fee_amount']: d['event_fee_amount'] = row['event_fee_amount']
-            if row['location']: d['location'] = row['location']
+            if row['end']: 
+                d['end'] = _iso(row['end'])
+            if row['online_link']: 
+                d['online_link'] = row['online_link']
+            if row['external_participation_url']: 
+                d['external_participation_url'] = row['external_participation_url']
+            if row['buy_tickets_link']: 
+                d['buy_tickets_link'] = row['buy_tickets_link']
+            if row['event_fee_currency']: 
+                d['event_fee_currency'] = row['event_fee_currency']
+            if row['event_fee_amount']: 
+                d['event_fee_amount'] = row['event_fee_amount']
+            if row['location']: 
+                d['location'] = row['location']
             event_map[row['post_id']] = d
 
     # ---- Batch query: all cross-post references in one go ----
@@ -1261,7 +1270,7 @@ def get_post_list2(auth, data, user_id=None, search_type='Posts') -> dict:
         communities_joined = set(joined_or_modding_communities(user_id))
         user_votes = get_post_votes_for_posts(user_id, post_ids)
         unread_counts = get_post_unread_counts(user_id, post_ids)
-        interacted_at_map = get_post_interacted_at(user_id, post_ids)
+        # interacted_at_map = get_post_interacted_at(user_id, post_ids)
     else:
         banned_from = {}
         bookmarked_posts = set()
@@ -1271,7 +1280,7 @@ def get_post_list2(auth, data, user_id=None, search_type='Posts') -> dict:
         communities_joined = set()
         user_votes = {}
         unread_counts = {}
-        interacted_at_map = {}
+        # interacted_at_map = {}
 
     admin_ids = getattr(g, 'admin_ids', [])
 
