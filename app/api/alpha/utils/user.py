@@ -1409,7 +1409,7 @@ def get_user_block_list_all(auth, data):
     for instance in blocked_instances:
         instance_list.append(instance_view(instance=instance, variant=1))
     for flair in blocked_flair:
-        flair_list.append(flair_view(flair=flair))
+        flair_list.append(flair_view(flair=flair, user_id=user_id))
 
     resp["users"] = user_list
     resp["communities"] = community_list
