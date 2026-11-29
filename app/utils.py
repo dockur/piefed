@@ -3789,8 +3789,13 @@ def get_deduped_post_ids(result_id: str, community_ids: List[int], sort: str, ha
     return post_ids
 
 
-def post_ids_to_models(post_ids: List[int], sort: str):
+def post_ids_to_models(post_ids: List[int], sort: str, segregate_instance_stickies: bool = False):
     posts = Post.query.filter(Post.id.in_([p for p in post_ids]))
+
+    # Put instance stickies at top if set
+    if segregate_instance_stickies:
+        posts = posts.order_by(desc(Post.instance_sticky))
+
     # Final sorting
     if sort == '' or sort == 'hot':
         posts = posts.order_by(desc(Post.ranking)).order_by(desc(Post.posted_at))
