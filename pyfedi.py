@@ -139,14 +139,14 @@ def after_request(response):
     response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, Accept, User-Agent'
     
     # Don't set cookies for static resources or ActivityPub responses to make them cachable
-    if request.path.startswith('/static/') or request.path.startswith('/bootstrap/static/') or response.content_type == 'application/activity+json':
+    if request.path.startswith('/static/') or request.path.startswith('/bootstrap/static/') or request.path == '/favicon.ico' or response.content_type == 'application/activity+json':
         # Remove session cookies that mess up caching
         if 'session' in dir(flask):
             from flask import session
             session.modified = False
         # Cache headers for static resources
         # Skip manifest.json as it varies by User-Agent and has its own cache headers
-        if (request.path.startswith('/static/') or request.path.startswith('/bootstrap/static/') or request.path.startswith('/service_worker.js')) and '/manifest.json' not in request.path:
+        if (request.path.startswith('/static/') or request.path.startswith('/bootstrap/static/') or request.path.startswith('/service_worker.js') or request.path == '/favicon.ico') and '/manifest.json' not in request.path:
             response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'  # 1 year
             # Set Vary to only Accept-Encoding for static files to allow upstream proxy caching
             # Static files don't vary by cookie or language, only by Accept-Encoding for compression

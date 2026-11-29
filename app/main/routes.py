@@ -21,7 +21,7 @@ from app.constants import SUBSCRIPTION_PENDING, SUBSCRIPTION_MEMBER, SUBSCRIPTIO
 from app.email import send_email, send_registration_approved_email
 from app.inoculation import inoculation
 from app.main import bp
-from flask import g, flash, request, current_app, url_for, redirect, make_response, jsonify, send_file, abort
+from flask import g, flash, request, current_app, url_for, redirect, make_response, jsonify, send_file, send_from_directory, abort
 from flask_login import current_user
 from flask_babel import _
 from sqlalchemy import desc, text
@@ -1129,6 +1129,14 @@ def service_worker():
     response = make_response(send_file(js_path, mimetype='text/javascript'))
     response.headers['Cache-Control'] = 'public, max-age=86400'  # cache for 1 day
     return response
+
+
+@bp.route('/favicon.ico', methods=['GET'])
+def favicon():
+    # Some browsers and a lot of bots request /favicon.ico at the root regardless of the <link rel="icon"> tags in base.html.
+    if g.site.logo_16 and g.site.logo_16.startswith('/static/'):    # Serve the custom logo when one is set, fall back to a default favicon.ico if not.
+        return send_from_directory(current_app.static_folder, g.site.logo_16[len('/static/'):])
+    return send_from_directory(os.path.join(current_app.static_folder, 'images'), 'favicon.ico')
 
 
 # intercept requests for the PWA manifest.json and provide platform specific ones
