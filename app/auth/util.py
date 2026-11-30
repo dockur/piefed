@@ -128,6 +128,8 @@ def notify_admins_of_registration(application):
                                   targets=targets_data)
             admin.unread_notifications += 1
             db.session.add(notify)
+
+    db.session.commit()
     
     plugins.fire_hook("new_registration_for_approval", application)
 
