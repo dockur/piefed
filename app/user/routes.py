@@ -499,6 +499,7 @@ def export_user_settings(user):
         "email": f"{user.email}",
         "show_nsfw": lemmy_show_nsfw,
         "theme": user.theme,
+        "default_compaction": user.get_compaction(),
         "default_sort_type": f'{user.default_sort}'.capitalize(),
         "default_listing_type": f'{user.default_filter}'.capitalize(),
         "interface_language": user.interface_language,
@@ -658,6 +659,7 @@ def user_settings():
         current_user.default_comment_sort = form.default_comment_sort.data
         current_user.default_filter = form.default_filter.data
         current_user.theme = form.theme.data
+        current_user.default_compaction = form.default_compaction.data
         current_user.allow_community_themes = form.allow_community_themes.data
         current_user.email_unread = form.email_unread.data
         current_user.markdown_editor = form.markdown_editor.data
@@ -767,6 +769,7 @@ def user_settings():
             form.compaction.data = 'compact-min compact-max'
         else:
             form.compaction.data = request.cookies.get('compact_level', '')
+        form.default_compaction.data = current_user.get_compaction()
         form.accept_private_messages.data = current_user.accept_private_messages
         form.font.data = current_user.font
         form.code_style.data = current_user.code_style or 'fruity'

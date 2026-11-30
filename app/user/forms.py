@@ -107,7 +107,13 @@ class SettingsForm(FlaskForm):
         ('compact-min', _l('More compact - only thumbnails for images')),
         ('compact-min compact-max', _l('Most compact - no images, only text')),  # this will apply both classes to the body tag
     ]
-    compaction = SelectField(_l('Compact UI'), choices=compact_levels, coerce=str, render_kw={'class': 'form-select'})
+    compaction = SelectField(_l('Setting for this device'), choices=compact_levels, coerce=str, render_kw={'class': 'form-select'})
+    default_compaction = SelectField(
+        _l("Default setting for new devices and sessions"),
+        choices=compact_levels,
+        coerce=str,
+        render_kw={"class": "form-select"},
+    )
     fonts = [('', _l('Theme default - fastest')),
              ('atkinson', _l('Atkinson Hyperlegible - low vision')),
              ('dyslexic', _l('OpenDyslexic')),

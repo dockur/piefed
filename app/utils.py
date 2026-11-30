@@ -4841,6 +4841,10 @@ def compaction_level():
     compact_level = request.cookies.get('compact_level', None)
     if current_app.config['HTTP_PROTOCOL'] == 'mixed' and compact_level is None:
         compact_level = 'compact-min compact-max'
+
+    if not current_user.is_anonymous:
+        compact_level = current_user.get_compaction()
+    
     return compact_level
 
 
