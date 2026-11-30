@@ -1129,7 +1129,7 @@ def markdown_to_html(markdown_text, anchors_new_tab=True, allow_img=True, a_targ
 def piefed_markdown_to_lemmy_markdown(piefed_markdown: str):
     # only difference is newlines for soft breaks.
     re_breaks = re.compile(r'(\S)(\r\n)')
-    lemmy_markdown = re_breaks.sub(r'\1  \2', piefed_markdown)
+    lemmy_markdown = re_breaks.sub(r'\1\2', piefed_markdown)
     return lemmy_markdown
 
 
