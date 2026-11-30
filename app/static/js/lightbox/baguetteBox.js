@@ -1,7 +1,7 @@
 /*!
  * baguetteBox.js
  * @author  feimosi
- * @version 1.11.1
+ * @version %%INJECT_VERSION%%
  * @url https://github.com/feimosi/baguetteBox.js
  */
 
@@ -48,7 +48,10 @@
             afterShow: null,
             afterHide: null,
             onChange: null,
-            overlayBackgroundColor: 'rgba(0,0,0,.8)'
+            overlayBackgroundColor: 'rgba(0,0,0,.8)',
+            closeX: closeX,
+            leftArrow: leftArrow,
+            rightArrow: rightArrow,
         };
     // Object containing information about features compatibility
     var supports = {};
@@ -62,8 +65,10 @@
     var isOverlayVisible = false;
     // Touch event start position (for slide gesture)
     var touch = {};
+    // If set to true ignore touch events because animation was already fired
+    var touchFlag = false;
     // Regex pattern to match image files
-    var regex = /.+\.(gif|jpe?g|png|webp)/i;
+    var regex = /.+\.(gif|jpe?g|png|webp|avif)/i;
     // Object of all used galleries
     var data = {};
     // Array containing temporary images DOM elements
@@ -96,33 +101,35 @@
         // Save x and y axis position
         touch.startX = event.changedTouches[0].pageX;
         touch.startY = event.changedTouches[0].pageY;
-        touch.startTime = new Date().getTime();
     };
     var touchmoveHandler = function(event) {
+        // If action was already triggered or multitouch return
+        if (touchFlag || touch.multitouch) {
+            return;
+        }
+        event.preventDefault ? event.preventDefault() : event.returnValue = false; // eslint-disable-line no-unused-expressions
+        var touchEvent = event.touches[0] || event.changedTouches[0];
+        // Move at least 40 pixels to trigger the action
+        if (touchEvent.pageX - touch.startX > 40) {
+            touchFlag = true;
+            showPreviousImage();
+        } else if (touchEvent.pageX - touch.startX < -40) {
+            touchFlag = true;
+            showNextImage();
+        // Move 100 pixels up to close the overlay
+        } else if (touch.startY - touchEvent.pageY > 100) {
+            hideOverlay();
+        }
     };
-    var touchendHandler = function(event) {
+    var touchendHandler = function() {
         touch.count--;
         if (touch.count <= 0) {
             touch.multitouch = false;
         }
-
-        var touchEvent = event.touches[0] || event.changedTouches[0];
-        var duration = new Date().getTime() - touch.startTime;
-        // Move at least 40 pixels to trigger the action
-        if (touchEvent.pageX - touch.startX > 40 && duration < 400 && !touch.multitouch) {
-            event.preventDefault ? event.preventDefault() : event.returnValue = false; // eslint-disable-line no-unused-expressions
-            showPreviousImage();
-        } else if (touchEvent.pageX - touch.startX < -40 && duration < 400 && !touch.multitouch) {
-            event.preventDefault ? event.preventDefault() : event.returnValue = false; // eslint-disable-line no-unused-expressions
-            showNextImage();
-        // Move 100 pixels up to close the overlay
-        } else if (touch.startY - touchEvent.pageY > 80 && duration < 400 && !touch.multitouch) {
-            event.preventDefault ? event.preventDefault() : event.returnValue = false; // eslint-disable-line no-unused-expressions
-            hideOverlay();
-        }
+        touchFlag = false;
     };
     var contextmenuHandler = function() {
-        //touchendHandler();
+        touchendHandler();
     };
 
     var trapFocusInsideOverlay = function(event) {
@@ -323,7 +330,7 @@
         bind(slider, 'contextmenu', contextmenuHandler);
         bind(overlay, 'touchstart', touchstartHandler, nonPassiveEvent);
         bind(overlay, 'touchmove', touchmoveHandler, passiveEvent);
-        bind(overlay, 'touchend', touchendHandler, passiveEvent);
+        bind(overlay, 'touchend', touchendHandler);
         bind(document, 'focus', trapFocusInsideOverlay, true);
     }
 
@@ -338,7 +345,7 @@
         unbind(slider, 'contextmenu', contextmenuHandler);
         unbind(overlay, 'touchstart', touchstartHandler, nonPassiveEvent);
         unbind(overlay, 'touchmove', touchmoveHandler, passiveEvent);
-        unbind(overlay, 'touchend', touchendHandler, passiveEvent);
+        unbind(overlay, 'touchend', touchendHandler);
         unbind(document, 'focus', trapFocusInsideOverlay, true);
     }
 
@@ -394,6 +401,12 @@
         }
         // Set buttons style to hide or display them
         previousButton.style.display = nextButton.style.display = (options.buttons ? '' : 'none');
+        // Set custom markup for buttons
+        closeButton.innerHTML = options.closeX;
+        if (options.buttons) {
+            previousButton.innerHTML = options.leftArrow;
+            nextButton.innerHTML = options.rightArrow;
+        }
         // Set overlay color
         try {
             overlay.style.backgroundColor = options.overlayBackgroundColor;
@@ -476,8 +489,8 @@
 
     function hideOverlay() {
         if (options.noScrollbars) {
-            document.documentElement.style.overflowY = '';
-            document.body.style.overflowY = '';
+            document.documentElement.style.overflowY = 'auto';
+            document.body.style.overflowY = 'auto';
         }
         if (overlay.style.display === 'none') {
             return;
@@ -539,7 +552,7 @@
         if (options.captions && imageCaption) {
             var figcaption = create('figcaption');
             figcaption.id = 'baguetteBox-figcaption-' + index;
-            figcaption.textContent = imageCaption;
+            figcaption.innerHTML = imageCaption;
             figure.appendChild(figcaption);
         }
         imageContainer.appendChild(figure);
@@ -673,7 +686,10 @@
     }
 
     function updateOffset() {
-        var offset = -currentIndex * 100 + '%';
+        var isRtl = document.querySelectorAll('html')[0].getAttribute('dir') === 'rtl';
+        var percentage = isRtl ? -100 : 100;
+        var offset = -currentIndex * percentage + '%';
+
         if (options.animation === 'fadeIn') {
             slider.style.opacity = 0;
             setTimeout(function() {
