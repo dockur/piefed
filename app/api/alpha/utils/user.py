@@ -340,8 +340,8 @@ def put_user_save_user_settings(auth, data):
     genai_visibility = data['genai_visibility'] if 'genai_visibility' in data else None
     show_read_posts = data['show_read_posts'] if 'show_read_posts' in data else None
     about = data['bio'] if 'bio' in data else None
-    default_sort = data['default_sort_type'] if 'default_sort' in data else None
-    default_comment_sort = data['default_comment_sort_type'] if 'default_comment_sort' in data else None
+    default_sort = data['default_sort_type'] if 'default_sort_type' in data else None
+    default_comment_sort = data['default_comment_sort_type'] if 'default_comment_sort_type' in data else None
     extra_fields = data['extra_fields'] if 'extra_fields' in data else None
     reply_collapse_threshold = data['reply_collapse_threshold'] if 'reply_collapse_threshold' in data else None
     reply_hide_threshold = data['reply_hide_threshold'] if 'reply_hide_threshold' in data else None
