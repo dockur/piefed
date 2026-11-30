@@ -1924,7 +1924,7 @@ def post_alpha_user_register(data):
     if not enable_api():
         return abort(400, message="alpha api is not enabled")
     resp = post_user_register(data)
-    return UserRegistrationRequest().load(resp)
+    return UserRegistrationResponse().load(resp)
 
 
 @user_bp.route('/user/get_captcha', methods=['GET'])

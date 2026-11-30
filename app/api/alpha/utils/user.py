@@ -1,4 +1,7 @@
-from flask import current_app, abort
+import random
+import re
+
+from flask import current_app, abort, session
 from flask_login import current_user
 from furl import furl
 from sqlalchemy import text, desc, func, asc
@@ -16,7 +19,7 @@ from app.constants import *
 from app.models import Conversation, ChatMessage, Notification, PostReply, User, Post, Community, File, UserFlair, \
     user_file, UserExtraField, UserNote, RevokedToken, utcnow, NotificationSubscription, Topic, Feed, CommunityMember, \
     UserBlock, CommunityBlock, Domain, DomainBlock, Instance, InstanceBlock, CommunityFlair, CommunityFlairBlock, \
-    Filter
+    Filter, Site, Blocklist
 from app.shared.user import block_another_user, unblock_another_user, subscribe_user, ban_user, unban_user, follow_user, \
     unfollow_user
 from app.shared.post import subscribe_post
@@ -27,7 +30,11 @@ from app.shared.topic import subscribe_topic
 from app.utils import authorise_api_user, in_sorted_list, user_in_restricted_country, user_access, user_notes, \
     get_setting, create_captcha, moderating_communities_ids, communities_banned_from, joined_or_modding_communities, \
     blocked_communities, blocked_or_banned_instances, subscribed_feeds, user_filters_home, user_filters_posts, \
-    user_filters_replies, filtered_out_communities
+    user_filters_replies, filtered_out_communities, ip_address, actor_contains_blocked_words, gibberish, \
+    finalize_user_setup, decode_captcha
+from app.auth.util import handle_abandoned_open_instance, get_country, is_country_blocked, random_token, \
+    user_ip_banned, user_cookie_banned, get_font_preference, create_registration_application
+from app.email import send_verification_email
 
 
 def get_user(auth, data):
@@ -1065,7 +1072,166 @@ def post_user_logout(auth):
 
 
 def post_user_register(data):
-    ...
+    # Don't allow inactive instances to accept applications
+    handle_abandoned_open_instance()
+
+    username = (data["username"]).strip()
+    password = (data["password"]).strip()
+    password_verify = (data["password_verify"]).strip()
+    show_nsfw = int(data["show_nsfw"]) if "show_nsfw" in data else None
+    email = (data["email"]).strip()
+    captcha_uuid = data["captcha_uuid"] if "captcha_uuid" in data else None
+    captcha_answer = data["captcha_answer"] if "captcha_answer" in data else None
+    honeypot = "honeypot" in data
+    answer = data["answer"] if "answer" in data else None
+
+    # Get current site to reference stuff
+    site: Site = Site.query.get(1)
+
+    # A whole host of reasons why the registration might be denied
+    # Registration is closed
+    if site.registration_mode == "Closed":
+        raise Exception("registration is closed")
+
+    if site.registration_mode == "RequireApplication":
+        # No answer provided when it is needed
+        if site.application_question and not answer:
+            raise Exception("answer field is required with registration")
+
+        # Answer is too long
+        if site.application_question and len(answer) >= 512:
+            raise Exception("answer field is too long")    
+
+    # honeypot field was present
+    if honeypot:
+        raise Exception("registration declined")
+
+    # passwords don't match
+    if password != password_verify:
+        raise Exception("passwords don't match")
+
+    # Bad password
+    if password.lower() in ["password", "12345678", "1234567890"]:
+        raise Exception("password is too simple")
+
+    # Password is too simple
+    first_char = password.lower()[0]
+    all_the_same = True
+    for chars in password.lower()[1:]:
+        if chars != first_char:
+            all_the_same = False
+            break
+    if all_the_same:
+        raise Exception("password is too simple")
+
+    # Bad password length
+    if not 8 <= len(password) <= 128:
+        raise Exception("password must be between 8 and 128 characters")
+
+    # Username allowed characters
+    if not re.match(r'^[a-zA-Z0-9_]+$', username):
+        raise Exception("password contains invalid characters")
+
+    # Don't allow admin as username
+    if username.lower() == 'admin':
+        raise Exception("invalid username")
+
+    # Check username for blocked words
+    if actor_contains_blocked_words(username):
+        raise Exception("invalid username")
+
+    # Bad email length
+    if not 5 <= len(email) <= 255:
+        raise Exception("invalid email")
+
+    # Disallowed country
+    user_ip = ip_address()
+    user_country = get_country(user_ip)
+    if is_country_blocked(user_country):
+        raise Exception("not accepting registrations from this country")
+
+    # Email is already being used
+    existing_email = User.query.filter(func.lower(User.email) == func.lower(email)).first()
+    if existing_email:
+        raise Exception("email already in use")
+
+    # Username is already in use (cross-check with other local actors as well)
+    existing_user = User.query.filter(func.lower(User.user_name) == func.lower(username)).filter_by(ap_id=None).first()
+    existing_community = Community.query.filter(func.lower(Community.name) == func.lower(username)). \
+        filter_by(ap_id=None).first()
+    existing_feed = Feed.query.filter(func.lower(Feed.name) == func.lower(username)).filter_by(ap_id=None).first()
+    existing_blocklist = Blocklist.query.filter(func.lower(Blocklist.machine_name) == func.lower(username)). \
+        filter_by(ap_id=None).first()
+
+    if any([existing_user, existing_community, existing_feed, existing_blocklist]):
+        if existing_user and existing_user.deleted:
+            raise Exception("username was used in the past and cannot be reused")
+        raise Exception("username already in use elsewhere")
+
+    # Verify captcha
+    if get_setting("captcha_enabled", True):
+        if not captcha_uuid or not captcha_answer:
+            raise Exception("captcha information required")
+
+        if not decode_captcha(captcha_uuid, captcha_answer):
+            raise Exception("captcha incorrect")
+    
+    # Some final prep stuff
+    email_verified = not get_setting("email_verification", True)
+    if show_nsfw is None:
+        if current_app.config['CONTENT_WARNING']:
+            show_nsfw = 1
+        else:
+            show_nsfw = 0
+
+    # Create User object
+    new_user = User(
+        user_name=username,
+        title=username,
+        email=email,
+        verification_token=random_token(16),
+        verified=email_verified,
+        instance_id=1,
+        ip_address=user_ip,
+        banned=user_ip_banned() or user_cookie_banned(),
+        email_unread_sent=False,
+        referrer=session.get("Referer", ""),
+        alt_user_name=gibberish(random.randint(8, 20)),
+        font=get_font_preference(),
+        ip_address_country=user_country,
+        language_id=site.language_id,
+        hide_nsfw=abs(show_nsfw - 1),
+    )
+
+    new_user.set_password(password=password)
+    db.session.add(new_user)
+    db.session.commit()
+
+    # Start building response
+    resp = dict()
+
+    # Handle email verification if needed
+    if not email_verified and get_setting("email_verification", True):
+        send_verification_email(new_user)
+        resp["verify_email_sent"] = True
+    else:
+        resp["verify_email_sent"] = False
+
+    # Handle application creation
+    if site.registration_mode == "RequireApplication" and site.application_question:
+        create_registration_application(new_user, answer)
+        resp["registration_created"] = True
+    else:
+        resp["registration_created"] = False
+
+    # Finalize user creation if possible
+    if email_verified and not new_user.waiting_for_approval():
+        finalize_user_setup(new_user)
+        resp["jwt"] = new_user.encode_jwt_token()
+    else:
+        resp["jwt"] = None
+
+    return resp        
 
 
 def get_user_captcha():

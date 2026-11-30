@@ -1380,6 +1380,13 @@ def site_view(user) -> dict:
             "name": language.name
         })
 
+    site_response["captcha_enabled"] = get_setting('captcha_enabled', False)
+
+    site_response["require_email_verification"] = get_setting('email_verification', True)
+
+    if site.registration_mode == "RequireApplication":
+        site_response["application_question"] = site.application_question
+
     v1 = {
         "version": current_app.config['VERSION'],
         "admins": [],
