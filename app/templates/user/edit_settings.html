@@ -38,15 +38,7 @@
             {{ render_field(form.markdown_editor) }}
             {{ render_field(form.low_bandwidth_mode) }}
             {{ render_field(form.theme) }}
-            <h5>{{ _('Compact UI') }}</h5>
-            <div class="row mb-3">
-                <div class="col col-12 col-md-6 pe-1">
-                    {{ form.compaction.label(class_="form-label") }} {{ form.compaction(class_="form-control mb-2") }}
-                </div>
-                <div class="col col-12 col-md-6 ps-1">
-                    {{ form.default_compaction.label(class_="form-label") }} {{ form.default_compaction(class_="form-control") }}
-                </div>
-            </div>
+            {{ render_field(form.compaction) }}
             {{ render_field(form.font) }}
             {{ render_field(form.allow_community_themes) }}
              <small class="field_hint">{{ _('This can override your user theme in communities, that have enabled this feature') }}</small>
