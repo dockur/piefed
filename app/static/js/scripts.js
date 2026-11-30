@@ -1846,6 +1846,12 @@ function setupDynamicContentObserver() {
                                 break;
                             }
                         }
+
+                        // Code blocks may be added without any of the classes listed above
+                        if (!shouldResetup && (node.matches('pre, code') || node.querySelector('pre, code'))) {
+                            shouldResetup = true;
+                            break;
+                        }
                         
                         // Only do expensive querySelector if basic check didn't match
                         if (!shouldResetup && node.querySelector) {
