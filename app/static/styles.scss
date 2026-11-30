@@ -2027,10 +2027,17 @@ a.unread, div.unread {
     font-family: monospace;
     padding: var(--spacing-4) var(--spacing-8);
     margin-left: var(--spacing-20);
+    overflow-x: auto;
     border-style: solid;
     border-color: var(--bs-secondary-border-subtle);
     border-width: var(--border-2);
     border-radius: var(--spacing-4);
+  }
+
+  pre > code {
+    display: block;
+    width: max-content;
+    min-width: 100%;
   }
 
   .post_source pre {
@@ -2052,6 +2059,9 @@ a.unread, div.unread {
 
   code .before {
     float: right;
+    position: sticky;
+    right: 0;
+    z-index: 1;
   }
 
   code .btn:hover {
