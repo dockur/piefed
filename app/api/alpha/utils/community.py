@@ -387,7 +387,7 @@ def put_community_moderate_unban(auth, data):
 
     # federate the unban
     task_selector('unban_from_community', user_id=user_id, mod_id=user.id, community_id=community.id,
-                  expiry=res['expired_at'], reason=res['reason'])
+                  expiry=utcnow(), reason=res['reason'])
 
     # notify the unbanned user if they are local to this instance
     if blocked.is_local():
