@@ -1923,8 +1923,9 @@ def post_alpha_user_unban(data):
 def post_alpha_user_register(data):
     if not enable_api():
         return abort(400, message="alpha api is not enabled")
-    resp = post_user_register(data)
-    return UserRegistrationResponse().load(resp)
+    with limiter.limit('15/hour', exempt_when=is_trusted_request):
+        resp = post_user_register(data)
+        return UserRegistrationResponse().load(resp)
 
 
 @user_bp.route('/user/get_captcha', methods=['GET'])
