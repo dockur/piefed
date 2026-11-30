@@ -459,6 +459,7 @@ class CommunityFlair(DefaultSchema):
     ap_id = fields.String(required=True, allow_none=True, metadata={
         "description": "Legacy tags that existed prior to 1.2 and some tags for remote communities might not have a defined ap_id",
         "format": "url"})
+    blocked = fields.Boolean(metadata={"description": "Are posts with this flair blocked by the logged in user"})
 
 
 class PostView(DefaultSchema):
@@ -751,6 +752,11 @@ class CommunityFlairDeleteRequest(DefaultSchema):
 
 class CommunityFlairDeleteResponse(GetCommunityResponse):
     pass
+
+
+class CommunityFlairBlockRequest(DefaultSchema):
+    flair_id = fields.Integer(required=True)
+    block = fields.Boolean(required=True)
 
 
 class CreateCommunityRequest(DefaultSchema):

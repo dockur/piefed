@@ -4403,6 +4403,12 @@ class CommunityFlair(db.Model):
         db.session.commit()
         return self.ap_id
 
+    def is_blocked(self, user_id: int):
+        existing_block = db.session.query(CommunityFlairBlock).filter(CommunityFlairBlock.community_flair_id == self.id,
+                                                                      CommunityFlairBlock.user_id == user_id).first()
+
+        return existing_block is not None
+
 
 class CommunityFlairBlock(db.Model):
     id = db.Column(db.Integer, primary_key=True)

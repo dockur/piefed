@@ -216,7 +216,7 @@ def post_view(post: Post | int, variant, stub=False, user_id=None, my_vote=0, co
         
         flair_list = get_post_flair_list(post)
         for flair in flair_list:
-            post_flair.append(flair_view(flair))
+            post_flair.append(flair_view(flair, user_id=user_id))
         
         v2['flair_list'] = post_flair
 
@@ -680,7 +680,7 @@ def community_view(community: Community | int | str, variant, stub=False, user_i
         comm_flair = []
         flair_list = get_comm_flair_list(community)
         for flair in flair_list:
-            comm_flair.append(flair_view(flair))
+            comm_flair.append(flair_view(flair, user_id=user_id))
         
         v2['flair_list'] = comm_flair
         
@@ -722,7 +722,7 @@ def community_view(community: Community | int | str, variant, stub=False, user_i
         return v6
 
 
-def flair_view(flair: CommunityFlair | int):
+def flair_view(flair: CommunityFlair | int, user_id: int | None = None):
     if isinstance(flair, int):
         flair = CommunityFlair.query.filter_by(id=flair).one()
     
@@ -739,6 +739,9 @@ def flair_view(flair: CommunityFlair | int):
         flair_item["blur_images"] = False
     
     flair_item["ap_id"] = flair.get_ap_id()
+
+    if user_id:
+        flair_item["blocked"] = flair.is_blocked(user_id=user_id)
     
     return flair_item
 
