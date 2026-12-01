@@ -1971,6 +1971,7 @@ function setupLightboxListener() {
         // If it is an auto-reload, re-initialize the lightbox
         if (event.target.id === "auto-reload") {
             setupLightboxTeaser();
+            setupLightboxPostGallery();
         }
     });
 }
