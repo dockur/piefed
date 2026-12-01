@@ -7,7 +7,7 @@ from wtforms import StringField, PasswordField, SubmitField, HiddenField, Boolea
     TextAreaField, SelectField
 from wtforms.validators import ValidationError, DataRequired, Email, EqualTo, Length
 
-from app.models import User, Community, Feed
+from app.models import User, Community, Feed, Blocklist
 from app.utils import MultiCheckboxField, CaptchaField, get_setting
 
 
@@ -81,6 +81,10 @@ class RegistrationForm(FlaskForm):
 
         feed = Feed.query.filter(Feed.name == user_name.data.lower(), Feed.ap_id == None).first()
         if feed is not None:
+            raise ValidationError(_('This name is in use already.'))
+
+        blocklist = Blocklist.query.filter(Blocklist.machine_name == user_name.data.lower(), Blocklist.ap_id == None).first()
+        if blocklist is not None:
             raise ValidationError(_('This name is in use already.'))
 
     def validate_password(self, password):

@@ -1129,7 +1129,7 @@ def markdown_to_html(markdown_text, anchors_new_tab=True, allow_img=True, a_targ
 def piefed_markdown_to_lemmy_markdown(piefed_markdown: str):
     # only difference is newlines for soft breaks.
     re_breaks = re.compile(r'(\S)(\r\n)')
-    lemmy_markdown = re_breaks.sub(r'\1  \2', piefed_markdown)
+    lemmy_markdown = re_breaks.sub(r'\1\2', piefed_markdown)
     return lemmy_markdown
 
 
@@ -3476,10 +3476,10 @@ def create_captcha(length=4):
         code += str(random.choice(['2', '3', '4', '5', '6', '8', '9']))
 
     imagedata = ImageCaptcha().generate(code)
-    image = "data:image/jpeg;base64," + base64.encodebytes(imagedata.read()).decode()
+    image = "data:image/jpeg;base64," + base64.b64encode(imagedata.read()).decode()
 
     audiodata = AudioCaptcha().generate(code)
-    audio = "data:audio/wav;base64," + base64.encodebytes(audiodata).decode()
+    audio = "data:audio/wav;base64," + base64.b64encode(audiodata).decode()
 
     uuid = os.urandom(12).hex()
 

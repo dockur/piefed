@@ -617,7 +617,7 @@ var DownArea = (function () {
         if (start.length && start[start.length - 1] != '\n' && start[start.length - 1] != ' ') {
             link = " ".concat(link);
         }
-        if (end.length && end[0] != '\n' && end[0] != ' ') {
+        if (end.length && !/[\s\p{P}\p{S}]/u.test(end[0])) {
             link = "".concat(link, " ");
             offset += 1;
         }
@@ -641,7 +641,7 @@ var DownArea = (function () {
         if (start.length && start[start.length - 1] != '\n' && start[start.length - 1] != ' ') {
             link = " ".concat(link);
         }
-        if (end.length && end[0] != '\n' && end[0] != ' ') {
+        if (end.length && !/[\s\p{P}\p{S}]/u.test(end[0])) {
             link = "".concat(link, " ");
             offset += 1;
         }

@@ -12,7 +12,7 @@ from app.api.alpha.utils.community import get_community, get_community_list, pos
     post_community_block, post_community, put_community, put_community_subscribe, post_community_delete, \
     get_community_moderate_bans, put_community_moderate_unban, post_community_moderate_ban, \
     post_community_moderate_post_nsfw, post_community_mod, post_community_flair_create, put_community_flair_edit, \
-    post_community_flair_delete, post_community_leave_all
+    post_community_flair_delete, post_community_leave_all, post_community_flair_block
 from app.api.alpha.utils.domain import post_domain_block
 from app.api.alpha.utils.feed import get_feed_list, get_feed, post_feed_follow, post_feed, put_feed, post_feed_delete, \
     put_feed_subscribe
@@ -440,6 +440,20 @@ def post_alpha_community_flair_delete(data):
     auth = request.headers.get('Authorization')
     resp = post_community_flair_delete(auth, data)
     return CommunityFlairDeleteResponse().load(resp)
+
+
+@comm_bp.route('/community/flair/block', methods=['POST'])
+@comm_bp.doc(summary="Block or unblock posts with a specific post flair.")
+@comm_bp.arguments(CommunityFlairBlockRequest)
+@comm_bp.response(200, CommunityFlair)
+@comm_bp.alt_response(400, schema=DefaultError)
+@auth_required_if_private
+def post_alpha_community_flair_block(data):
+    if not enable_api():
+        return abort(400, message="alpha api is not enabled")
+    auth = request.headers.get("Authorization")
+    resp = post_community_flair_block(auth, data)
+    return CommunityFlair().load(resp)
 
 
 # Feed
@@ -1923,8 +1937,9 @@ def post_alpha_user_unban(data):
 def post_alpha_user_register(data):
     if not enable_api():
         return abort(400, message="alpha api is not enabled")
-    resp = post_user_register(data)
-    return UserRegistrationRequest().load(resp)
+    with limiter.limit('15/hour', exempt_when=is_trusted_request):
+        resp = post_user_register(data)
+        return UserRegistrationResponse().load(resp)
 
 
 @user_bp.route('/user/get_captcha', methods=['GET'])

@@ -10,7 +10,7 @@ from app.api.alpha.views import community_view, user_view, post_view, cached_mod
 from app.community.util import search_for_community
 from app.constants import *
 from app.models import Community, CommunityMember, User, CommunityBan, Notification, CommunityJoinRequest, \
-    NotificationSubscription, Post, CommunityFlair, Feed, utcnow
+    NotificationSubscription, Post, CommunityFlair, Feed, utcnow, CommunityFlairBlock
 from app.shared.community import join_community, leave_community, block_community, unblock_community, make_community, \
     edit_community, subscribe_community, delete_community, restore_community, add_mod_to_community, \
     remove_mod_from_community
@@ -387,7 +387,7 @@ def put_community_moderate_unban(auth, data):
 
     # federate the unban
     task_selector('unban_from_community', user_id=user_id, mod_id=user.id, community_id=community.id,
-                  expiry=res['expired_at'], reason=res['reason'])
+                  expiry=utcnow(), reason=res['reason'])
 
     # notify the unbanned user if they are local to this instance
     if blocked.is_local():
@@ -584,7 +584,7 @@ def post_community_flair_create(auth, data):
 
         task_selector('edit_community', user_id=user.id, community_id=community.id)
     
-    return flair_view(new_flair)
+    return flair_view(new_flair, user_id=user.id)
 
 
 def put_community_flair_edit(auth, data):
@@ -624,7 +624,7 @@ def put_community_flair_edit(auth, data):
 
     task_selector('edit_community', user_id=user.id, community_id=community.id)
 
-    return flair_view(flair)
+    return flair_view(flair, user_id=user.id)
 
 
 def post_community_flair_delete(auth, data):
@@ -648,3 +648,34 @@ def post_community_flair_delete(auth, data):
     # Return Community View that includes updated flair list
     community_json = community_view(community=community, variant=3, stub=False, user_id=user.id)
     return community_json
+
+
+def post_community_flair_block(auth, data):
+    user_id = authorise_api_user(auth)
+
+    if not user_id:
+        raise Exception("incorrect_login")
+
+    flair = CommunityFlair.query.get(data['flair_id'])
+    block = data['block']
+
+    if not flair:
+        raise Exception(f"No matching flair with id={data["flair_id"]} found")
+
+    if block:
+        new_block = CommunityFlairBlock(
+            community_id = flair.community_id,
+            community_flair_id = flair.id,
+            user_id = user_id,
+        )
+        db.session.add(new_block)
+        db.session.commit()
+    else:
+        existing_block = db.session.query(CommunityFlairBlock). \
+            filter(CommunityFlairBlock.community_flair_id == flair.id, CommunityFlairBlock.user_id == user_id).first()
+
+        if existing_block:
+            db.session.delete(existing_block)
+            db.session.commit()
+
+    return flair_view(flair, user_id=user_id)

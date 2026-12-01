@@ -132,6 +132,9 @@ class Site(DefaultSchema):
     sidebar = fields.String(metadata={"format": "html"})
     sidebar_md = fields.String(metadata={"format": "markdown"})
     user_count = fields.Integer()
+    captcha_enabled = fields.Boolean(required=True)
+    application_question = fields.String(metadata={"format": "markdown"})
+    require_email_verification = fields.Boolean(required=True)
 
 
 class Community(DefaultSchema):
@@ -459,6 +462,7 @@ class CommunityFlair(DefaultSchema):
     ap_id = fields.String(required=True, allow_none=True, metadata={
         "description": "Legacy tags that existed prior to 1.2 and some tags for remote communities might not have a defined ap_id",
         "format": "url"})
+    blocked = fields.Boolean(metadata={"description": "Are posts with this flair blocked by the logged in user"})
 
 
 class PostView(DefaultSchema):
@@ -751,6 +755,11 @@ class CommunityFlairDeleteRequest(DefaultSchema):
 
 class CommunityFlairDeleteResponse(GetCommunityResponse):
     pass
+
+
+class CommunityFlairBlockRequest(DefaultSchema):
+    flair_id = fields.Integer(required=True)
+    block = fields.Boolean(required=True)
 
 
 class CreateCommunityRequest(DefaultSchema):
@@ -2143,17 +2152,17 @@ class UserRegistrationRequest(DefaultSchema):
     password = fields.String(required=True)
     password_verify = fields.String(required=True)
     show_nsfw = fields.Boolean()
-    email = fields.String()
+    email = fields.Email(required=True)
     captcha_uuid = fields.String()
     captcha_answer = fields.String()
     honeypot = fields.String()
-    answer = fields.String()
+    answer = fields.String(validate=validate.Length(max=512))
 
 
 class UserRegistrationResponse(DefaultSchema):
-    jwt = fields.String()
-    registration_created = fields.Boolean()
-    verify_email_sent = fields.Boolean()
+    jwt = fields.String(required=True, allow_none=True)
+    registration_created = fields.Boolean(required=True)
+    verify_email_sent = fields.Boolean(required=True)
 
 
 class CaptchaFields(DefaultSchema):
