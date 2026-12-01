@@ -587,6 +587,12 @@ def extract_domain_and_actor(url_string: str):
 
 
 def refresh_user_profile(user_id):
+
+    # stop multiple activities from the same actor being processed simultaneously from causing multiple profile refreshes
+    from app import redis_client
+    if not redis_client.set(f'refreshing_user_{user_id}', 1, ex=300, nx=True):  # set with the nx flag is an atomic conditional write, and Redis tells us through the return value whether the write happened
+        return
+
     if current_app.debug:
         refresh_user_profile_task(user_id)
     else:
@@ -714,10 +720,17 @@ def refresh_user_profile_task(user_id):
         session.rollback()
         raise
     finally:
+        from app import redis_client
+        redis_client.delete(f'refreshing_user_{user_id}')
         session.close()
 
 
 def refresh_community_profile(community_id, activity_json=None):
+    # stop multiple activities from the same actor being processed simultaneously from causing multiple profile refreshes
+    from app import redis_client
+    if not redis_client.set(f'refreshing_community_{community_id}', 1, ex=300, nx=True):
+        return
+
     if current_app.debug:
         refresh_community_profile_task(community_id, activity_json)
     else:
@@ -931,10 +944,16 @@ def refresh_community_profile_task(community_id, activity_json):
         session.rollback()
         raise
     finally:
+        from app import redis_client
+        redis_client.delete(f'refreshing_community_{community_id}')
         session.close()
 
 
 def refresh_feed_profile(feed_id):
+    # stop multiple activities from the same actor being processed simultaneously from causing multiple profile refreshes
+    from app import redis_client
+    if not redis_client.set(f'refreshing_feed_{feed_id}', 1, ex=300, nx=True):
+        return
     if current_app.debug:
         refresh_feed_profile_task(feed_id)
     else:
@@ -1087,6 +1106,8 @@ def refresh_feed_profile_task(feed_id):
         session.rollback()
         raise
     finally:
+        from app import redis_client
+        redis_client.delete(f'refreshing_feed_{feed_id}')
         session.close()
 
 
