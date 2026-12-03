@@ -25,7 +25,7 @@ def test_create_community(client, auth_headers):
 
 def test_create_community_anonymous_rejected(client):
     r = client.post('/api/alpha/community', json={'name': 'anoncomm', 'title': 'Anon'})
-    assert r.status_code == 400
+    assert r.status_code == 401
     assert r.get_json()['message'] == 'incorrect_login'
 
 

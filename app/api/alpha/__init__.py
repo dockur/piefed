@@ -95,9 +95,20 @@ admin_bp = ApiBlueprint(
 )
 
 
+# Login/token failure messages clients are expected to match on; these are not
+# server bugs, so they are never reported to Sentry
+AUTH_ERROR_MESSAGES = ('incorrect_login', 'email_not_verified', 'registration_application_is_pending',
+                       'registration_denied', 'site_ban', 'deleted', 'No object found.')
+
+
 def shared_error_handler(e):
     """Shared error handler for all API blueprints"""
-    if isinstance(e, RateLimitExceeded):
+    from app.utils import ApiAuthError
+    if isinstance(e, ApiAuthError):
+        # missing/invalid/revoked token or unusable account: tell apps to sign in again
+        response = {"code": 401, "message": str(e), "status": "Unauthorized"}
+        return jsonify(response), 401
+    elif isinstance(e, RateLimitExceeded):
         response = {"code": 429, "message": str(e), "status": "Bad Request"}
         return jsonify(response), 429
     elif isinstance(e, NoResultFound):
@@ -118,7 +129,7 @@ def shared_error_handler(e):
         response = {"code": 400, "message": "Validation failed", "status": e.data['messages']}
         return jsonify(response), 400
     else:
-        if str(e) != 'incorrect_login' and str(e) != 'No object found.':
+        if str(e) not in AUTH_ERROR_MESSAGES:
             current_app.logger.exception("API exception")
             if current_app.config['SENTRY_DSN']:
                 sentry_sdk.capture_exception(e)

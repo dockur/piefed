@@ -26,11 +26,12 @@ def test_get_site_version(client):
 
 def test_user_me_anonymous_rejected(client):
     r = client.get('/api/alpha/user/me')
-    assert r.status_code == 400
+    assert r.status_code == 401
     body = r.get_json()
     # shared error envelope used by all /api/alpha routes
-    assert body['code'] == 400
-    assert 'message' in body and 'status' in body
+    assert body['code'] == 401
+    assert body['message'] == 'incorrect_login'
+    assert 'status' in body
 
 
 def test_user_me_authenticated(client, auth_headers):

@@ -27,11 +27,11 @@ def log_user_in(input, src):
         username = input['username'].lower().strip()
         password = input['password'].strip()
         
-        user = db.session.query(User).filter(func.lower(User.user_name) == func.lower(username)).filter_by(ap_id=None, deleted=False).first()
-        
+        user = db.session.query(User).filter(func.lower(User.user_name) == func.lower(username)).filter_by(ap_id=None).first()
+
         if not user:
             # user is None if no match was found
-            user = db.session.query(User).filter(func.lower(User.email) == func.lower(username)).filter_by(ap_id=None, deleted=False).first()
+            user = db.session.query(User).filter(func.lower(User.email) == func.lower(username)).filter_by(ap_id=None).first()
 
         if not user:
             # No match for username or email was found
@@ -72,8 +72,17 @@ def log_user_in(input, src):
                 # Set a cookie so we have another way to track banned people
                 response.set_cookie('sesion', '17489047567495', expires=datetime(year=2099, month=12, day=30))
                 return response
-            elif src == SRC_API:
-                raise Exception('incorrect_login')
+
+        if src == SRC_API and user.banned:
+            raise Exception('site_ban')
+
+    if src == SRC_API:
+        if user.deleted:
+            raise Exception('deleted')
+        if user.verified is False:
+            raise Exception('email_not_verified')
+        if user.waiting_for_approval():
+            raise Exception('registration_application_is_pending')
 
     if src == SRC_WEB:
         if user.waiting_for_approval():

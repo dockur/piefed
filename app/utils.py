@@ -29,7 +29,7 @@ import pendulum
 import flask
 import httpx
 import jwt
-from jwt.exceptions import DecodeError
+from jwt.exceptions import InvalidTokenError
 import markdown2
 import redis
 from bs4 import BeautifulSoup, MarkupResemblesLocatorWarning, NavigableString
@@ -3254,33 +3254,47 @@ def add_to_modlog(action: str, actor: User, target_user: User = None, reason: st
     plugins.fire_hook("new_modlog_item", data=modlog_item)
 
 
+class ApiAuthError(Exception):
+    """A bearer token is missing, malformed, revoked, expired or no longer usable
+    (account unverified, banned, deleted or awaiting approval). The API error
+    handler maps this to HTTP 401 so apps know to sign in again."""
+
+
 def authorise_api_user(auth, return_type=None, id_match=None) -> User | dict | int:
     if not auth:
-        raise Exception('incorrect_login')
+        raise ApiAuthError('incorrect_login')
     if not auth.startswith('Bearer '):
-        raise Exception('incorrect_login')
+        raise ApiAuthError('incorrect_login')
 
     token = auth[7:]  # remove 'Bearer '
 
     try:
         decoded = jwt.decode(token, current_app.config['SECRET_KEY'], algorithms=["HS256"])
-    except DecodeError:
-        raise Exception('incorrect_login - problem decoding bearer token')
+    except InvalidTokenError:
+        raise ApiAuthError('incorrect_login - problem decoding bearer token')
 
     if decoded:
         if RevokedToken.query.filter_by(jti=decoded.get('jti')).first():
-            raise Exception('incorrect_login')
+            raise ApiAuthError('incorrect_login')
         user_id = decoded['sub']
         user = User.query.get(user_id)
         if user is None:
-            raise Exception('incorrect_login')
-        if user.ap_id is not None or user.verified is False or user.banned is True or user.deleted is True:
-            raise Exception('incorrect_login')
+            raise ApiAuthError('incorrect_login')
+        if user.deleted is True:
+            raise ApiAuthError('deleted')
+        if user.banned is True:
+            raise ApiAuthError('site_ban')
+        if user.verified is False:
+            raise ApiAuthError('email_not_verified')
+        if user.ap_id is not None:
+            raise ApiAuthError('incorrect_login')
+        if user.waiting_for_approval():
+            raise ApiAuthError('registration_application_is_pending')
         if user.password_updated_at:
             issued_at_time = decoded['iat']
             password_updated_time = int(user.password_updated_at.timestamp())
             if issued_at_time < password_updated_time:
-                raise Exception('incorrect_login')
+                raise ApiAuthError('incorrect_login')
         if id_match and user.id != id_match:
             raise Exception('incorrect_login')
         if return_type and return_type == 'model':
