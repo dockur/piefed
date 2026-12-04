@@ -1354,8 +1354,8 @@ def statistics(software=''):
                 }
 
     instances = instances.paginate(page=page, per_page=100 if not low_bandwidth else 50, error_out=False)
-    next_url = url_for('main.modlog', page=instances.next_num, **arg_dict) if instances.has_next else None
-    prev_url = url_for('main.modlog', page=instances.prev_num, **arg_dict) if instances.has_prev and page != 1 else None
+    next_url = url_for('main.statistics', page=instances.next_num, **arg_dict) if instances.has_next else None
+    prev_url = url_for('main.statistics', page=instances.prev_num, **arg_dict) if instances.has_prev and page != 1 else None
 
     response = make_response(render_template('statistics.html', title=title, instances=instances,
                                              next_url=next_url, prev_url=prev_url, software=software))

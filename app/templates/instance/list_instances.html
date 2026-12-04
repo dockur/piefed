@@ -8,15 +8,23 @@
 {% block app_content %}
 <div class="row">
     <main class="col-12 col-lg-8 position-relative main_pane">
-        {% if search == '' %}
-            <h1>
-                {{ title }}
-            </h1>
-        {% else %}
-            <h1>
-                {{ title }}
-            </h1>
-        {% endif %}
+        <div class="row">
+            <div class="col">
+                {% if search == '' %}
+                    <h1>
+                        {{ title }}
+                    </h1>
+                {% else %}
+                    <h1>
+                        {{ title }}
+                    </h1>
+                {% endif %}
+            </div>
+            <div class="col-auto">
+                <a href="/statistics" class="btn btn-outline-secondary">{{ _('Statistics') }}</a>
+            </div>
+        </div>
+
         <form method="get">
             <input type="hidden" name="page" value="{{ page }}">
             {% for item in filters -%}
