@@ -700,6 +700,9 @@ def shared_inbox():
         if 'signature' in request_json:
             try:
                 LDSignature.verify_signature(request_json, actor.public_key)
+                # act only on what was verified: process the document rebuilt
+                # from the signed graph, not the raw JSON (see ap_vuln_fix/)
+                request_json = LDSignature.verified_document(request_json)
             except VerificationError as e:
                 log_incoming_ap(id, APLOG_NOTYPE, APLOG_FAILURE, saved_json, 'Could not verify LD signature: ' + str(e))
                 return '', 400

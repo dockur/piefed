@@ -528,6 +528,26 @@ class LDSignature:
     """
 
     @classmethod
+    def _strip_id_whitespace(cls, value) -> None:
+        """
+        Recursively remove all whitespace from id/@id values, in place.
+
+        PyLD silently drops RDF statements whose subject/object IRI contains whitespace, which lets a forged document verify
+        with a victim's LD signature while the raw JSON differs. Valid IRIs never contain whitespace, so this never
+        changes an honest document; padded ids become valid IRIs whose statements survive canonicalisation, so the hash changes and the
+        forgery is rejected. Done in place so the verified document is the same one the caller processes afterwards.
+        """
+        if isinstance(value, dict):
+            for key, item in value.items():
+                if key in ("id", "@id") and isinstance(item, str):
+                    value[key] = "".join(item.split())
+                else:
+                    cls._strip_id_whitespace(item)
+        elif isinstance(value, list):
+            for item in value:
+                cls._strip_id_whitespace(item)
+
+    @classmethod
     def verify_signature(cls, document: dict, public_key: str) -> None:
         """
         Verifies a document
@@ -541,14 +561,38 @@ class LDSignature:
                 "creator": signature["creator"],
                 "created": signature["created"],
             }
+            if "expires" in signature:
+                options["expires"] = signature["expires"]
         except KeyError:
             raise VerificationFormatError("Invalid signature section")
         if signature["type"].lower() != "rsasignature2017":
             raise VerificationFormatError("Unknown signature type")
+        if "expires" in options:
+            expires = parse_ld_date(options["expires"])
+            if expires is None:
+                raise VerificationFormatError("Invalid expires in signature")
+            if expires.tzinfo is not None:
+                expires = expires.astimezone(timezone.utc).replace(tzinfo=None)
+            if expires < utcnow():
+                raise VerificationError("Signature expired")
+        # bound the age of signatures that carry no "expires" (pre-4.7 Mastodon):
+        # without this, an archived activity stays a valid carrier forever.
+        # Debug mode (local development) allows any age.
+        created = parse_ld_date(options["created"])
+        if created is None:
+            raise VerificationFormatError("Invalid created in signature")
+        if created.tzinfo is not None:
+            created = created.astimezone(timezone.utc).replace(tzinfo=None)
+        if not current_app.debug and created < utcnow() - timedelta(days=4):
+            raise VerificationError("Signature too old")
         contexts = document.get("@context", [])
         for context in contexts if isinstance(contexts, list) else [contexts]:
             if isinstance(context, str) and is_invalid_get_request_uri(context):
                 raise VerificationFormatError("Invalid @context URL")
+        # Normalise id values before hashing: PyLD drops statements whose IRI
+        # contains whitespace, which would otherwise let a forged document
+        # verify with a victim's signature (ap_vuln_fix/)
+        cls._strip_id_whitespace(document)
         # Get the normalised hash of each document
         final_hash = cls.normalized_hash(options) + cls.normalized_hash(document)
         # Verify the signature
@@ -567,9 +611,100 @@ class LDSignature:
             raise VerificationError("Signature mismatch")
 
     @classmethod
-    def create_signature(
-            cls, document: dict, private_key: str, key_id: str
-    ) -> dict[str, str]:
+    def verified_document(cls, document: dict) -> dict:
+        """
+        Rebuilds a document from the canonical URDNA2015 graph that verify_signature hashed, compacted with the document's own @context.
+        Anything canonicalisation silently dropped (undefined terms, statements whose subject/object IRI is invalid) is absent from the
+        result, so callers should process the returned document rather than the raw JSON: the returned document is exactly the graph that was
+        verified.
+        """
+        doc = {k: v for k, v in document.items() if k != "signature"}
+        context = doc.get("@context") or default_context()
+        nquads = jsonld.normalize(doc, {"algorithm": "URDNA2015", "format": "application/n-quads"})
+        expanded = jsonld.from_rdf(nquads, {"format": "application/n-quads"})
+        by_id = {node["@id"]: node for node in expanded if isinstance(node, dict) and "@id" in node}
+        root_id = doc.get("id") or doc.get("@id")
+        cls._check_graph_root(by_id, root_id)
+
+        def assemble(node, seen):
+            # inline referenced nodes so the result is a tree rooted at the activity
+            result = {}
+            for prop, values in node.items():
+                if not isinstance(values, list):  # e.g. "@id"/"@value" scalars
+                    result[prop] = values
+                    continue
+                assembled = []
+                for value in values:
+                    ref = value.get("@id") if isinstance(value, dict) else None
+                    if ref and ref in by_id and ref not in seen and set(value.keys()) == {"@id"}:
+                        assembled.append(assemble(by_id[ref], seen | {ref}))
+                    elif isinstance(value, dict):
+                        assembled.append(assemble(value, seen))
+                    else:
+                        assembled.append(value)
+                result[prop] = assembled
+            return result
+
+        root = assemble(by_id[root_id], {root_id})
+        compacted = jsonld.compact(root, context)
+        return cls._repair_compacted(compacted, context)
+
+    @classmethod
+    def _check_graph_root(cls, by_id: dict, root_id) -> None:
+        """
+        The verified graph must be a single tree rooted at the activity id: the root is the only node with no incoming edges. If the document was
+        re-rooted at a different node than the signer used, or canonicalisation dropped an edge but kept a node, reject rather than process a document
+        shaped differently from the signed one.
+        """
+        if root_id not in by_id:
+            raise VerificationError("Activity id is not part of the verified graph")
+        has_incoming = set()
+        for node in by_id.values():
+            for values in node.values():
+                if not isinstance(values, list):
+                    continue
+                for value in values:
+                    if isinstance(value, dict) and "@id" in value:
+                        has_incoming.add(value["@id"])
+        sources = [node_id for node_id in by_id if node_id not in has_incoming]
+        if sources != [root_id]:
+            raise VerificationError("Verified graph is not rooted at the activity id")
+
+    AUDIENCE_KEYS = ("to", "cc", "bcc", "audience")
+
+    @classmethod
+    def _resolve_iri(cls, value, context):
+        """Resolve a compacted term (e.g. "as:Public") back to its absolute IRI."""
+        if not isinstance(value, str) or "://" in value:
+            return value
+        try:
+            probe = jsonld.expand({"@context": context, "actor": value})
+            return probe[0]["https://www.w3.org/ns/activitystreams#actor"][0]["@id"]
+        except (KeyError, IndexError, TypeError):
+            return value
+
+    @classmethod
+    def _repair_compacted(cls, node, context):
+        """
+        Restore the JSON shapes the inbox code expects after compaction: audience fields as lists of absolute IRIs (consumers test membership of
+        the full Public IRI), and "sensitive" as a native boolean (a value object like {"@value": "false"} would be truthy and mark posts NSFW).
+        """
+        if isinstance(node, dict):
+            for key, value in list(node.items()):
+                if key in cls.AUDIENCE_KEYS:
+                    values = value if isinstance(value, list) else [value]
+                    node[key] = [cls._resolve_iri(v, context) for v in values]
+                elif key == "sensitive" and isinstance(value, dict) and "@value" in value:
+                    node[key] = value["@value"] == "true"
+                else:
+                    cls._repair_compacted(value, context)
+        elif isinstance(node, list):
+            for item in node:
+                cls._repair_compacted(item, context)
+        return node
+
+    @classmethod
+    def create_signature(cls, document: dict, private_key: str, key_id: str, expires: str | None = None) -> dict[str, str]:
         """
         Creates the signature for a document
         """
@@ -579,6 +714,9 @@ class LDSignature:
             "creator": key_id,
             "created": format_ld_date(utcnow()),
         }
+        if expires is not None:
+            options["expires"] = expires
+        cls._strip_id_whitespace(document)
         # Get the normalised hash of each document
         final_hash = cls.normalized_hash(options) + cls.normalized_hash(document)
         # Create the signature
@@ -604,9 +742,7 @@ class LDSignature:
     @classmethod
     def normalized_hash(cls, document) -> bytes:
         """
-        Takes a JSON-LD document and create a hash of its URDNA2015 form,
-        in the same way that Mastodon does internally.
-
+        Takes a JSON-LD document and create a hash of its URDNA2015 form, in the same way that Mastodon does internally.
         Reference: https://socialhub.activitypub.rocks/t/making-sense-of-rsasignature2017/347
         """
         norm_form = jsonld.normalize(
@@ -659,6 +795,5 @@ def fix_local_community_membership(uri: str, private_key: str, session):
             join(User, User.id == CommunityMember.user_id). \
             filter(User.instance_id == instance.id)
         for f in followers:
-            session.execute(
-                text('DELETE FROM "community_member" WHERE user_id = :user_id AND community_id = :community_id'),
-                {'user_id': f.user_id, 'community_id': community.id})
+            session.execute(text('DELETE FROM "community_member" WHERE user_id = :user_id AND community_id = :community_id'),
+                            {'user_id': f.user_id, 'community_id': community.id})
