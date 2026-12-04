@@ -44,7 +44,7 @@ from app.utils import render_template, markdown_to_html, user_access, markdown_t
     recently_downvoted_post_replies, reported_posts, user_notes, login_required, get_setting, filtered_out_communities, \
     moderating_communities_ids, blocked_or_banned_instances, blocked_domains, get_task_session, \
     patch_db_session, user_in_restricted_country, referrer, user_pronouns, \
-    permission_required, check_anoobis, sql_file, calculate_rss_cache_timeout
+    permission_required, check_anoobis, sql_file, calculate_rss_cache_timeout, compaction_level
 from app.rss_extras import RSSFeed
 
 @bp.route('/people', methods=['GET', 'POST'])
@@ -658,6 +658,7 @@ def user_settings():
         current_user.default_comment_sort = form.default_comment_sort.data
         current_user.default_filter = form.default_filter.data
         current_user.theme = form.theme.data
+        current_user.default_compaction = form.compaction.data
         current_user.allow_community_themes = form.allow_community_themes.data
         current_user.email_unread = form.email_unread.data
         current_user.markdown_editor = form.markdown_editor.data
@@ -763,10 +764,7 @@ def user_settings():
         form.feed_auto_leave.data = current_user.feed_auto_leave
         form.read_languages.data = current_user.read_language_ids
         form.page_length.data = current_user.page_length
-        if request.cookies.get('compact_level', None) is None and current_app.config['HTTP_PROTOCOL'] == 'mixed':
-            form.compaction.data = 'compact-min compact-max'
-        else:
-            form.compaction.data = request.cookies.get('compact_level', '')
+        form.compaction.data = compaction_level()
         form.accept_private_messages.data = current_user.accept_private_messages
         form.font.data = current_user.font
         form.code_style.data = current_user.code_style or 'fruity'

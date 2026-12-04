@@ -1073,6 +1073,7 @@ class User(UserMixin, db.Model):
     default_comment_sort = db.Column(db.String(10), default='hot')
     default_filter = db.Column(db.String(25), default='subscribed')
     theme = db.Column(db.String(20), default='')
+    default_compaction = db.Column(db.String(30))
     font = db.Column(db.String(25), default='')
     allow_community_themes = db.Column(db.Boolean, default=True, server_default="1")
     community_keyword_filter = db.Column(db.String(150))
@@ -1235,6 +1236,12 @@ class User(UserMixin, db.Model):
                 else:
                     return self.cover.source_url
         return ''
+
+    def get_compaction(self) -> str:
+        if not self.default_compaction:
+            return ""
+        else:
+            return self.default_compaction
 
     def community_theme_allowed(self,community_id:int) ->bool:
         from app.community.util import get_community_theme_allowed
