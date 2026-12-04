@@ -643,6 +643,7 @@ def user_settings():
         ('hi', _l('Hindi')),
         ('ja', _l('Japanese')),
         ('es', _l('Spanish')),
+        ('fa', _l('Persian')),
         ('pl', _l('Polish')),
         ('uk', _l('Ukrainian')),
     ]
