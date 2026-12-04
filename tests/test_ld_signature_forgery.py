@@ -528,8 +528,7 @@ def test_verified_document_preserves_consumer_shapes(keypair):
 
 
 # ---------------------------------------------------------------------------
-# LDSignature: max age on "created" (fix idea 4, part 2): up to 4 days,
-# any age when current_app.debug is True
+# LDSignature: max age on "created" (fix idea 4, part 2): up to 4 days
 # ---------------------------------------------------------------------------
 
 def _utcnow_in_the_future(monkeypatch, **delta):
@@ -556,19 +555,6 @@ def test_ld_created_older_than_4_days_is_rejected(keypair, monkeypatch):
     _utcnow_in_the_future(monkeypatch, days=5)
     with pytest.raises(VerificationError, match="too old"):
         verify(signed, keypair[1])
-
-
-def test_ld_very_old_created_allowed_in_debug_mode(keypair, monkeypatch):
-    from app import cache
-
-    signed = signed_activity(keypair)
-    _utcnow_in_the_future(monkeypatch, days=3650)
-    debug_app = Flask("debug-mode-test")
-    debug_app.debug = True
-    debug_app.config["CACHE_TYPE"] = "SimpleCache"
-    cache.init_app(debug_app)
-    with debug_app.app_context():
-        assert verify(signed, keypair[1]) is None
 
 
 # ---------------------------------------------------------------------------

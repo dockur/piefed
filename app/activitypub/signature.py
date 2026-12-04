@@ -576,14 +576,13 @@ class LDSignature:
             if expires < utcnow():
                 raise VerificationError("Signature expired")
         # bound the age of signatures that carry no "expires" (pre-4.7 Mastodon):
-        # without this, an archived activity stays a valid carrier forever.
-        # Debug mode (local development) allows any age.
+        # without this, an archived activity stays a valid carrier forever
         created = parse_ld_date(options["created"])
         if created is None:
             raise VerificationFormatError("Invalid created in signature")
         if created.tzinfo is not None:
             created = created.astimezone(timezone.utc).replace(tzinfo=None)
-        if not current_app.debug and created < utcnow() - timedelta(days=4):
+        if created < utcnow() - timedelta(days=4):
             raise VerificationError("Signature too old")
         contexts = document.get("@context", [])
         for context in contexts if isinstance(contexts, list) else [contexts]:
