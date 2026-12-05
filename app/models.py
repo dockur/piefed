@@ -3876,6 +3876,7 @@ class ModLog(db.Model):
     link = db.Column(db.String(512))
     link_text = db.Column(db.String(512))
     public = db.Column(db.Boolean, default=False)
+    remove_data = db.Column(db.Boolean, nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow)
 
     author = db.relationship('User', lazy='joined', foreign_keys=[user_id], back_populates='modlog_actor')

@@ -1710,7 +1710,8 @@ def process_inbox_request(request_json, store_ap_json):
                             if blocked.instance_id != blocker.instance_id:
                                 reason = shorten_string(core_activity['summary'], 255) if 'summary' in core_activity else ''
                                 add_to_modlog('ban_user', actor=blocker, target_user=blocked, reason=reason,
-                                              link_text=blocked.display_name(), link=f'u/{blocked.link()}')
+                                              link_text=blocked.display_name(), link=f'u/{blocked.link()}',
+                                              remove_data=core_activity.get('removeData'))
                                 log_incoming_ap(id, APLOG_USERBAN, APLOG_MONITOR, request_json,
                                                 'Remote Admin is banning a user of a different instance from their site')
 

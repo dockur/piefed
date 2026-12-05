@@ -2320,7 +2320,8 @@ def ban_user(blocker, blocked, community, core_activity):
             cache.delete_memoized(blocked_or_banned_instances, blocked.id)
 
         add_to_modlog('ban_user', actor=blocker, target_user=blocked, reason=reason,
-                      link_text=blocked.display_name(), link=f'u/{blocked.link()}')
+                      link_text=blocked.display_name(), link=f'u/{blocked.link()}',
+                      remove_data=core_activity.get('removeData'))
     else:
         existing = CommunityBan.query.filter_by(community_id=community.id, user_id=blocked.id).first()
         if not existing:
@@ -2385,7 +2386,8 @@ def ban_user(blocker, blocked, community, core_activity):
                 cache.delete_memoized(moderating_communities, blocked.id)
 
             add_to_modlog('ban_user', actor=blocker, target_user=blocked, reason=reason,
-                          community=community, link_text=blocked.display_name(), link=f'u/{blocked.link()}')
+                          community=community, link_text=blocked.display_name(), link=f'u/{blocked.link()}',
+                          remove_data=core_activity.get('removeData'))
 
 
 def unban_user(blocker, blocked, community, core_activity):

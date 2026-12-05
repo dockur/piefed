@@ -77,6 +77,7 @@
                             {% endif %}
                         </td>
                         <td>{{ modlog_entry.action_to_str() }}
+                            {% if modlog_entry.remove_data %} <span class="text-danger">{{ _('(content removed)') }}</span>{% endif %}
                             {% if modlog_entry.link and modlog_entry.link_text -%}
                                 <a href="/{{ modlog_entry.get_correct_link() }}">
                                     {% if modlog_entry.action == 'ban_user' or modlog_entry.action == 'delete_user' -%}

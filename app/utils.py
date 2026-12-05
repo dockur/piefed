@@ -3231,7 +3231,7 @@ def actor_profile_contains_blocked_words(user: User) -> bool:
 
 def add_to_modlog(action: str, actor: User, target_user: User = None, reason: str = '',
                   community: Community = None, post: Post = None, reply: PostReply = None,
-                  link: str = '', link_text: str = ''):
+                  link: str = '', link_text: str = '', remove_data: bool = None):
     """ Adds a new entry to the Moderation Log """
     if action not in ModLog.action_map.keys():
         raise Exception('Invalid action: ' + action)
@@ -3246,7 +3246,8 @@ def add_to_modlog(action: str, actor: User, target_user: User = None, reason: st
     reason = shorten_string(reason, 512)
     modlog_item = ModLog(user_id=actor.id, type=action_type, action=action, target_user_id=target_user_id,
                          community_id=community_id, post_id=post_id, reply_id=reply_id,reason=reason, link=link,
-                         link_text=link_text, public=get_setting('public_modlog', False))
+                         link_text=link_text, public=get_setting('public_modlog', False),
+                         remove_data=remove_data)
     db.session.add(modlog_item)
     db.session.commit()
 

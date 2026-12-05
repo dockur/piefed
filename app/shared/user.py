@@ -176,10 +176,10 @@ def ban_user(input, src, auth=None):
                 flash(_('%(actor)s has been banned, deleted and all their content deleted.', actor=to_ban.display_name()))
 
         add_to_modlog('delete_user', actor=user, target_user=to_ban, reason=reason,
-                      link_text=to_ban.display_name(), link=to_ban.link())
+                      link_text=to_ban.display_name(), link=to_ban.link(), remove_data=True)
     else:
         add_to_modlog('ban_user', actor=user, target_user=to_ban, reason=reason,
-                      link_text=to_ban.display_name(), link=to_ban.link())
+                      link_text=to_ban.display_name(), link=to_ban.link(), remove_data=False)
 
         if SRC_WEB:
             if to_ban.is_instance_admin():

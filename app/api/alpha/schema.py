@@ -1961,6 +1961,7 @@ class ModBanFromCommunity(DefaultSchema):
     banned = fields.Boolean(required=True)
     expires = fields.String(allow_none=True, validate=validate_datetime_string, metadata={"example": "2025-06-07T02:29:07.980084Z", "format": "datetime"})
     when_ = fields.String(required=True, validate=validate_datetime_string, metadata={"example": "2025-06-07T02:29:07.980084Z", "format": "datetime"})
+    remove_data = fields.Boolean(allow_none=True)
 
 
 class ModBanFromCommunityView(DefaultSchema):
@@ -1978,6 +1979,7 @@ class ModBan(DefaultSchema):
     banned = fields.Boolean(required=True)
     expires = fields.String(allow_none=True, validate=validate_datetime_string, metadata={"example": "2025-06-07T02:29:07.980084Z", "format": "datetime"})
     when_ = fields.String(required=True, validate=validate_datetime_string, metadata={"example": "2025-06-07T02:29:07.980084Z", "format": "datetime"})
+    remove_data = fields.Boolean(allow_none=True)
 
 
 class ModBanView(DefaultSchema):
