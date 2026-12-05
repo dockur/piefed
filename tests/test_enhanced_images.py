@@ -175,7 +175,7 @@ Some text here.
         """Test integration with markdown_to_html function (full extras suite)"""
         from app.utils import markdown_to_html
         markdown = 'Testing!\n\n![an image :: width=50](https://piefed.social/static/media/logo_8p7en.svg)\n\nthere we go'
-        result = markdown_to_html(markdown)
+        result = markdown_to_html(markdown, test_env={'fn_string': 'fn-test'})
         print(f"Result: {result}")
         # Should have proper width attribute
         self.assertIn('width="50"', result)

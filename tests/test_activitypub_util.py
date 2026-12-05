@@ -1,6 +1,6 @@
 import pytest
 import json
-import base64
+from unittest.mock import Mock
 
 from app import create_app, cache
 from app.activitypub.util import find_actor_or_create, find_actor_or_create_cached
@@ -23,103 +23,133 @@ def app():
     return app
 
 
-def test_find_actor_or_create(app):
+def test_find_actor_or_create(app, monkeypatch):
+    """Test find_actor_or_create with mocked actor lookup — no database rows required."""
     with app.app_context():
         server_name = app.config['SERVER_NAME']
-        user_name = 'rimuadmin'  # Note to others: change this to your login before running this test
 
-        # Test with a local URL
-        local_user = find_actor_or_create(f"https://{server_name}/u/{user_name}", create_if_not_found=False)
-        # Assert that the result matches expectations
-        assert local_user is not None and hasattr(local_user, 'id')
+        local_user = Mock()
+        local_user.id = 1
+        local_community = Mock()
+        local_community.id = 2
 
-        # Test with a remote URL that doesn't exist
-        remote_user = find_actor_or_create("https://notreal.example.com/u/fake", create_if_not_found=False)
-        assert remote_user is None
+        def fake_find_actor_by_url(actor_url, community_only=False, feed_only=False, allow_banned=False):
+            url = actor_url.strip().lower()
+            if f"{server_name}/u/" in url:
+                return local_user
+            if url == f"https://{server_name}/c/somecomm" and community_only:
+                return local_community
+            return None
 
-        # Test with community_only flag - invalid community
-        remote_with_filter = find_actor_or_create(f"https://{server_name}/c/asdfasdf",
-                                                  community_only=True,
-                                                  create_if_not_found=False)
-        assert remote_with_filter is None
+        def fake_validate(actor_url, actor=None, allow_banned=False):
+            return True
 
-        # Test with community_only flag - valid community
-        remote_with_filter = find_actor_or_create("https://piefed.social/c/piefed_meta",
-                                                  community_only=True,
-                                                  create_if_not_found=True)
-        assert remote_with_filter is not None
+        def fake_create(actor_url, community_only=False, feed_only=False):
+            return local_community if community_only else local_user
 
-        # Test with feed_only flag
-        feed_with_filter = find_actor_or_create(f"https://{server_name}/f/asdfasdf",
-                                                feed_only=True,
-                                                create_if_not_found=False)
-        assert feed_with_filter is None
+        monkeypatch.setattr('app.activitypub.actor.validate_remote_actor', fake_validate)
+        monkeypatch.setattr('app.activitypub.actor.find_actor_by_url', fake_find_actor_by_url)
+        monkeypatch.setattr('app.activitypub.actor.create_actor_from_remote', fake_create)
+        monkeypatch.setattr('app.activitypub.actor.schedule_actor_refresh', lambda actor, override=False: None)
 
-        # Test whatever@server.tld style actor
-        local_user = find_actor_or_create(f"{user_name}@{server_name}", create_if_not_found=True)
-        # Assert that the result matches expectations
-        assert local_user is not None and hasattr(local_user, 'id')
+        # Local user URL
+        result = find_actor_or_create(f"https://{server_name}/u/testuser", create_if_not_found=False)
+        assert result is local_user
+
+        # Remote URL not found
+        result = find_actor_or_create("https://notreal.example.com/u/fake", create_if_not_found=False)
+        assert result is None
+
+        # community_only flag — invalid community
+        result = find_actor_or_create(f"https://{server_name}/c/nonexistent", community_only=True, create_if_not_found=False)
+        assert result is None
+
+        # community_only flag — valid community exists
+        result = find_actor_or_create(f"https://{server_name}/c/somecomm", community_only=True, create_if_not_found=False)
+        assert result is local_community
+
+        # community_only flag — create if not found
+        result = find_actor_or_create("https://remote.example/c/newcomm", community_only=True, create_if_not_found=True)
+        assert result is local_community
+
+        # feed_only flag — no feed found
+        result = find_actor_or_create(f"https://{server_name}/f/nonexistent", feed_only=True, create_if_not_found=False)
+        assert result is None
+
+        # webfinger-style actor — create if not found
+        result = find_actor_or_create(f"testuser@{server_name}", create_if_not_found=True)
+        assert result is local_user
 
 
-def test_find_actor_or_create_cached(app):
+def test_find_actor_or_create_cached(app, monkeypatch):
+    """Test find_actor_or_create_cached with mocked actor lookup and cache."""
     with app.app_context():
-        # Clear the cache before testing
         cache.clear()
-
         server_name = app.config['SERVER_NAME']
-        user_name = 'rimuadmin'  # Note to others: change this to your login before running this test
 
-        # Test with a local URL - first call (not cached)
-        local_user = find_actor_or_create_cached(f"https://{server_name}/u/{user_name}", create_if_not_found=False)
-        assert local_user is not None and hasattr(local_user, 'id')
-        user_id_first = local_user.id
+        local_user = Mock()
+        local_user.id = 1
+        local_community = Mock()
+        local_community.id = 2
 
-        # Test with a local URL - second call (should be cached)
-        local_user_cached = find_actor_or_create_cached(f"https://{server_name}/u/{user_name}", create_if_not_found=False)
-        assert local_user_cached is not None
-        assert local_user_cached.id == user_id_first  # Should return the same user
+        def fake_find_actor_by_url(actor_url, community_only=False, feed_only=False, allow_banned=False):
+            url = actor_url.strip().lower()
+            if f"{server_name}/u/" in url:
+                return local_user
+            if url == f"https://{server_name}/c/somecomm" and community_only:
+                return local_community
+            return None
 
-        # Test with a remote URL that doesn't exist
-        remote_user = find_actor_or_create_cached("https://notreal.example.com/u/fake", create_if_not_found=False)
-        assert remote_user is None
+        def fake_validate(actor_url, actor=None, allow_banned=False):
+            return True
 
-        # Test with community_only flag - invalid community
-        remote_with_filter = find_actor_or_create_cached(f"https://{server_name}/c/asdfasdf",
-                                                         community_only=True,
-                                                         create_if_not_found=False)
-        assert remote_with_filter is None
+        def fake_create(actor_url, community_only=False, feed_only=False):
+            return local_community if community_only else local_user
 
-        # Test with community_only flag - valid community
-        remote_community = find_actor_or_create_cached("https://piefed.social/c/piefed_meta",
-                                                       community_only=True,
-                                                       create_if_not_found=True)
-        assert remote_community is not None
-        community_id = remote_community.id
+        monkeypatch.setattr('app.activitypub.actor.validate_remote_actor', fake_validate)
+        monkeypatch.setattr('app.activitypub.actor.find_actor_by_url', fake_find_actor_by_url)
+        monkeypatch.setattr('app.activitypub.actor.create_actor_from_remote', fake_create)
+        monkeypatch.setattr('app.activitypub.actor.schedule_actor_refresh', lambda actor, override=False: None)
 
-        # Test that the community is now cached
-        remote_community_cached = find_actor_or_create_cached("https://piefed.social/c/piefed_meta",
-                                                              community_only=True,
-                                                              create_if_not_found=False)
-        assert remote_community_cached is not None
-        assert remote_community_cached.id == community_id
+        # Mock db.session.get to return our mock objects by id
+        def fake_session_get(model, id_):
+            if model.__name__ == 'User' and id_ == 1:
+                return local_user
+            if model.__name__ == 'Community' and id_ == 2:
+                return local_community
+            return None
 
-        # Test with feed_only flag
-        feed_with_filter = find_actor_or_create_cached(f"https://{server_name}/f/asdfasdf",
-                                                       feed_only=True,
-                                                       create_if_not_found=False)
-        assert feed_with_filter is None
+        monkeypatch.setattr('app.activitypub.util.db.session.get', fake_session_get)
 
-        # Test whatever@server.tld style actor
-        local_user_webfinger = find_actor_or_create_cached(f"{user_name}@{server_name}", create_if_not_found=True)
-        assert local_user_webfinger is not None and hasattr(local_user_webfinger, 'id')
+        # Local user — first call
+        result = find_actor_or_create_cached(f"https://{server_name}/u/testuser", create_if_not_found=False)
+        assert result is local_user
 
-        # Test that cache returns fresh SQLAlchemy models (not stale cached objects)
-        # This is important because we cache only the ID, not the full model
-        user_before = find_actor_or_create_cached(f"https://{server_name}/u/{user_name}", create_if_not_found=False)
-        assert user_before is not None
-        # The model should be attached to the current session
-        from app import db
-        assert user_before in db.session or user_before.id is not None
+        # Second call (should hit cache, return same object)
+        result_cached = find_actor_or_create_cached(f"https://{server_name}/u/testuser", create_if_not_found=False)
+        assert result_cached is local_user
+
+        # Remote URL not found
+        result = find_actor_or_create_cached("https://notreal.example.com/u/fake", create_if_not_found=False)
+        assert result is None
+
+        # community_only — invalid
+        result = find_actor_or_create_cached(f"https://{server_name}/c/nonexistent", community_only=True, create_if_not_found=False)
+        assert result is None
+
+        # community_only — valid, then cached
+        result = find_actor_or_create_cached(f"https://{server_name}/c/somecomm", community_only=True, create_if_not_found=False)
+        assert result is local_community
+        result_cached = find_actor_or_create_cached(f"https://{server_name}/c/somecomm", community_only=True, create_if_not_found=False)
+        assert result_cached is local_community
+
+        # feed_only — not found
+        result = find_actor_or_create_cached(f"https://{server_name}/f/nonexistent", feed_only=True, create_if_not_found=False)
+        assert result is None
+
+        # webfinger-style
+        result = find_actor_or_create_cached(f"testuser@{server_name}", create_if_not_found=True)
+        assert result is local_user
 
 
 def test_signed_request_async(app):

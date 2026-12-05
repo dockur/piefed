@@ -137,9 +137,12 @@ def test_generate_slug_fallback_for_emoji_titles(app):
 def test_generate_ap_id_basic(app):
     """Test basic AP ID generation with no conflicts"""
     with app.app_context():
+        server_name = app.config["SERVER_NAME"]
+
         # Create a mock community
         community = Mock()
         community.name = "testcommunity"
+        community.ap_domain = server_name
         community.post_url_type = None
 
         # Create a mock post
@@ -153,7 +156,6 @@ def test_generate_ap_id_basic(app):
             post.generate_ap_id(community)
 
         # Verify the AP ID was generated correctly
-        server_name = app.config["SERVER_NAME"]
         assert post.ap_id is not None
         assert post.ap_id.startswith("https://")
         assert f"/c/testcommunity@{server_name}/p/123/" in post.ap_id
@@ -189,8 +191,11 @@ def test_generate_ap_id_does_not_overwrite_existing(app):
 def test_generate_ap_id_with_empty_string(app):
     """Test that generate_ap_id works when AP ID is empty string"""
     with app.app_context():
+        server_name = app.config["SERVER_NAME"]
+
         community = Mock()
         community.name = "testcommunity"
+        community.ap_domain = server_name
         community.post_url_type = None
 
         post = Post()
@@ -201,7 +206,6 @@ def test_generate_ap_id_with_empty_string(app):
         with patch.object(Post, 'get_by_ap_id', return_value=None):
             post.generate_ap_id(community)
 
-        server_name = app.config["SERVER_NAME"]
         assert post.ap_id != ""
         assert post.ap_id.startswith("https://")
         assert f"/c/testcommunity@{server_name}/p/222/" in post.ap_id
