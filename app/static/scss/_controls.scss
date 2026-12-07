@@ -14,6 +14,10 @@ $min-touch-target: 44px; // many instances of this size referenced in styles.scs
   }
 }
 
+.btn-group {
+  flex-wrap: wrap;
+}
+
 .btn-group.btn-group.me-lg-1 {
 	display: flex;
 	position: relative;

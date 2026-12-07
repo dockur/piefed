@@ -777,6 +777,10 @@ fieldset legend {
   vertical-align: inherit;
 }
 
+.btn-group {
+  flex-wrap: wrap;
+}
+
 .btn-group.btn-group.me-lg-1 {
   display: flex;
   position: relative;
