@@ -117,7 +117,11 @@
             setTimeout(function () {
                 solveProofOfWork(difficulty);
                 setCookie('anoobis3', 'ok', 1000);
-                location.href = {{ next|tojson }};
+                var next = new URLSearchParams(window.location.search).get('next') || '/';
+                if (!next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) {
+                    next = '/';   // Only allow local paths
+                }
+                location.href = next;
             }, 50);
         });
     </script>

@@ -1444,8 +1444,10 @@ def anoobis():
     if next is None:
         return ''
     if next.startswith('/') and not next.startswith('//') and not next.startswith('/\\'):   # Only allow local paths
-        return render_template('anoobis.html', next=next, diff_desktop=current_app.config['ANOOBIS_DIFFICULTY_DESKTOP'],
-                               diff_mobile=current_app.config['ANOOBIS_DIFFICULTY_MOBILE'])
+        resp = make_response(render_template('anoobis.html', diff_desktop=current_app.config['ANOOBIS_DIFFICULTY_DESKTOP'],
+                                             diff_mobile=current_app.config['ANOOBIS_DIFFICULTY_MOBILE']))
+        resp.headers.set('Cache-Control', 'public, max-age=600')
+        return resp
     else:
         raise Exception(f'Anoobis error: invalid next {next!r}')
 
