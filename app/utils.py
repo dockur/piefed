@@ -570,6 +570,56 @@ def escape_non_html_angle_brackets(text: str) -> str:
 
     return text
 
+
+def handle_hr(text: str) -> str:
+    """Better handle horizontal rules due to some edge cases."""
+
+    placeholder = gibberish(10)
+
+    # Step 1: Extract inline and block code, replacing with placeholders
+    code_snippets, text = stash_code_md(text, placeholder)
+
+    # Step 2: Break up text by line
+    text_list = text.splitlines()
+
+    # Step 3: Define regex for horizontal rules
+    # This matches hrs made with >=3 *, -, or _ and also supports whitespace leading, trailing, or mixed in
+    # This matches lemmy behavior
+    re_hr = re.compile(r"^[ \t]*(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})[ \t]*$")
+
+    # This is the same, but without the hyphen option since it can also be used for headings
+    re_hr_no_hyphen = re.compile(r"^[ \t]*(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})[ \t]*$")
+
+    # Placeholder to store new output
+    new_text = []
+
+    # Step 4: Iterate through the lines looking for horizontal rules
+    for idx, line in enumerate(text_list):
+        if not re.search(re_hr, line):
+            # Line is not defining a horizontal rule
+            new_text.append(line)
+        else:
+            if re.search(re_hr_no_hyphen, line):
+                # Line defines a horizontal rule
+                new_text.append("\n<hr/>\n")
+            else:
+                # Line matches hr syntax using hyphens...check to see if previous line is empty if applicable
+                if idx == 0 or not re.search(r"\S", text_list[idx - 1]):
+                    # Either first line of text or previous line is empty, this defines an hr
+                    new_text.append("\n<hr/>\n")
+                else:
+                    # Line is used to define a heading instead...don't pre-process it
+                    new_text.append(line)
+
+    # All done, stitch things back together
+    text = "\n".join(new_text)
+
+    # Step 5: Restore code blocks
+    text = pop_code(code_snippets=code_snippets, text=text, placeholder=placeholder)
+
+    return text
+
+
 def handle_bold_em(text: str) -> str:
     """
     Handles properly assigning <strong> tags to **bolded** words in markdown even if there are **two** of them in the
@@ -1055,6 +1105,7 @@ def markdown_to_html(markdown_text, anchors_new_tab=True, allow_img=True, a_targ
         markdown_text = escape_non_html_angle_brackets(markdown_text)
 
         markdown_text = handle_blockquotes(markdown_text) # handle blockquotes ourselves to do it better in some cases
+        markdown_text = handle_hr(markdown_text)  # handle some edge cases with horizontal rules
         markdown_text = handle_bold_em(markdown_text)  # Some preprocessing to better handle bold and italics
         markdown_text = handle_better_lists(markdown_text)  # preprocessing to handle lists not preceded by blank line
         markdown_text = handle_lemmy_autocomplete(markdown_text)

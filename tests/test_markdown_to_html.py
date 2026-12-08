@@ -601,6 +601,40 @@ And if you want to add your score to the database to help your fellow Bookworms 
         self.assertIn('unchecked task', result)
         self.assertIn('regular item', result)
 
+    def test_hr_cases(self):
+        """Test some horizontal rule edge cases."""
+
+        # Basic horizontal rule
+        markdown = "First line\n\n---\n\nSecond line"
+        result = markdown_to_html(markdown, test_env={"fn_string": "fn-test"})
+        target_html = '<p>First line</p>\n<hr/>\n<p>Second line</p>\n'
+        self.assertEqual(target_html, result)
+
+        # Using * instead
+        markdown = "First line\n\n***\n\nSecond line"
+        result = markdown_to_html(markdown, test_env={"fn_string": "fn-test"})
+        self.assertEqual(target_html, result)
+
+        # Using _ instead
+        markdown = "First line\n\n___\n\nSecond line"
+        result = markdown_to_html(markdown, test_env={"fn_string": "fn-test"})
+        self.assertEqual(target_html, result)
+
+        # Adding extra whitespace
+        markdown = "First line\n\n * * * \n\nSecond line"
+        result = markdown_to_html(markdown, test_env={"fn_string": "fn-test"})
+        self.assertEqual(target_html, result)
+
+        # Add hr without leading or trailing blank line when not using hyphen
+        markdown = "First line\n * * * \nSecond line"
+        result = markdown_to_html(markdown, test_env={"fn_string": "fn-test"})
+        self.assertEqual(target_html, result)
+
+        # Ignore when using hyphens as this should be defining a heading instead
+        markdown = "First line\n---\n\nSecond line"
+        result = markdown_to_html(markdown, test_env={"fn_string": "fn-test"})
+        target_html = "<h2>First line</h2>\n<p>Second line</p>\n"
+        self.assertEqual(target_html, result)
 
 if __name__ == '__main__':
     unittest.main()
