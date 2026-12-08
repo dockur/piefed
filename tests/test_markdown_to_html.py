@@ -425,6 +425,18 @@ And if you want to add your score to the database to help your fellow Bookworms 
         target_html = '<p>Here are <strong>two</strong> bold <strong>words</strong>.</p>\n'
         self.assertEqual(target_html, result)
 
+        # Keep formatting when there is a single newline
+        markdown = "__two\nlines__"
+        result = markdown_to_html(markdown, test_env={'fn_string': 'fn-test'})
+        target_html = "<p><strong>two\nlines</strong></p>\n"
+        self.assertEqual(target_html, result)
+
+        # A blank line breaks formatting
+        markdown = "__two\n\nlines__"
+        result = markdown_to_html(markdown, test_env={'fn_string': 'fn-test'})
+        target_html = "<p>__two</p>\n<p>lines__</p>\n"
+        self.assertEqual(target_html, result)
+
         # Bold and italics
         markdown = "***This*** is ___bold and italics___."
         result = markdown_to_html(markdown, test_env={'fn_string': 'fn-test'})

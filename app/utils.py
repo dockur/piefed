@@ -632,12 +632,12 @@ def handle_bold_em(text: str) -> str:
     code_snippets, text = stash_code_md(text, placeholder)
 
     # Step 2: Wrap **bold** sections with <strong></strong>
-    # First, sub any that are both italics and bold
-    re_em_bold = re.compile(r"(\*\*\*|___)(?=\S)(.+?)(?<=\S)\1", re.S | re.X)
+    # First, sub any that are both italics and bold - don't break across a single newline
+    re_em_bold = re.compile(r"(\*\*\*|___)(?=\S)((?:(?!\r?\n[ \t]*\r?\n).)+?)(?<=\S)\1", re.S | re.X)
     text = re_em_bold.sub(r"<em><strong>\2</strong></em>", text)
 
-    # Second, sub any that are just bold
-    re_bold = re.compile(r"(\*\*|__)(?=\S)(.+?)(?<=\S)\1", re.S | re.X)
+    # Second, sub any that are just bold - don't break across a single newline
+    re_bold = re.compile(r"(\*\*|__)(?=\S)((?:(?!\r?\n[ \t]*\r?\n).)+?)(?<=\S)\1", re.S | re.X)
     text = re_bold.sub(r"<strong>\2</strong>", text)
 
     # Step 3: Restore code blocks
