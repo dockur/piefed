@@ -553,6 +553,201 @@ def check_instance_health():
         session.close()
 
 
+def _monitor_instance(session, instance: Instance, HEADERS):
+    """Refresh nodeinfo, admins and emoji for one instance. Called by monitor_healthy_instances()."""
+    nodeinfo_href = instance.nodeinfo_href
+    if (instance.software == 'lemmy' and instance.version is not None and
+            instance.version >= '0.19.4' and instance.nodeinfo_href and
+            instance.nodeinfo_href.endswith('nodeinfo/2.0.json')):
+        nodeinfo_href = None
+
+    if not nodeinfo_href:
+        nodeinfo = None
+        try:
+            nodeinfo = get_request_instance(
+                f"https://{instance.domain}/.well-known/nodeinfo",
+                headers=HEADERS,
+                instance=instance
+            )
+
+            if nodeinfo.status_code == 200:
+                nodeinfo_json = nodeinfo.json()
+                for links in nodeinfo_json['links']:
+                    if isinstance(links, dict) and 'rel' in links and links['rel'] in [
+                        'http://nodeinfo.diaspora.software/ns/schema/2.0',
+                        'https://nodeinfo.diaspora.software/ns/schema/2.0',
+                        'http://nodeinfo.diaspora.software/ns/schema/2.1'
+                    ]:
+                        instance.nodeinfo_href = links['href']
+                        instance.failures = 0
+                        instance.dormant = False
+                        instance.gone_forever = False
+                        break
+                    else:
+                        instance.failures += 1
+            elif nodeinfo.status_code >= 300:
+                current_app.logger.info(f"{instance.domain} has no well-known/nodeinfo response")
+                instance.failures += 1
+        except Exception:
+            session.rollback()
+            instance.failures += 1
+        finally:
+            if nodeinfo is not None:
+                nodeinfo.close()
+        session.commit()
+
+    if instance.nodeinfo_href:
+        node = None
+        try:
+            node = get_request_instance(instance.nodeinfo_href, headers=HEADERS, instance=instance)
+            if node.status_code == 200:
+                node_json = node.json()
+                if 'software' in node_json:
+                    instance.software = node_json['software']['name'].lower()[:50]
+                    instance.version = node_json['software']['version'][:50]
+                    instance.active_1mo = node_json['usage']['users']['activeMonth']
+                    instance.active_6mo = node_json['usage']['users']['activeHalfyear']
+                    instance.failures = 0
+                    instance.dormant = False
+                    instance.gone_forever = False
+            elif node.status_code >= 300:
+                instance.nodeinfo_href = None
+                instance.failures += 1
+                instance.most_recent_attempt = utcnow()
+                if instance.failures > 5:
+                    instance.dormant = True
+                    instance.start_trying_again = utcnow() + timedelta(days=5)
+        except Exception:
+            session.rollback()
+            instance.failures += 1
+            instance.most_recent_attempt = utcnow()
+            if instance.failures > 5:
+                instance.dormant = True
+                instance.start_trying_again = utcnow() + timedelta(days=5)
+            if instance.failures > 12:
+                instance.gone_forever = True
+        finally:
+            if node is not None:
+                node.close()
+
+        session.commit()
+    else:
+        instance.failures += 1
+        instance.most_recent_attempt = utcnow()
+        if instance.failures > 5:
+            instance.dormant = True
+            instance.start_trying_again = utcnow() + timedelta(days=5)
+        if instance.failures > 12:
+            instance.gone_forever = True
+        session.commit()
+
+    # Handle admin roles for Lemmy/PieFed instances
+    if instance.online() and (instance.software == 'lemmy' or instance.software == 'piefed' or instance.software == 'pylova' or instance.software == 'catodon'):
+        response = None
+        try:
+            response = get_request(f'https://{instance.domain}/api/v3/site')
+            if response and response.status_code == 200:
+                instance_data = response.json()
+                admin_profile_ids = []
+
+                for admin in instance_data['admins']:
+                    profile_id = admin['person']['actor_id']
+                    if profile_id.startswith('https://') or profile_id.startswith('http://'):
+                        admin_profile_ids.append(profile_id.lower())
+                        user = find_actor_or_create(profile_id)
+                        if user and not instance.user_is_admin(user.id):
+                            new_instance_role = InstanceRole(
+                                instance_id=instance.id,
+                                user_id=user.id,
+                                role='admin'
+                            )
+                            session.add(new_instance_role)
+
+                # Remove old admin roles
+                for instance_admin in session.query(InstanceRole).filter_by(instance_id=instance.id):
+                    if instance_admin.user.profile_id() not in admin_profile_ids:
+                        session.query(InstanceRole).filter(
+                            InstanceRole.user_id == instance_admin.user.id,
+                            InstanceRole.instance_id == instance.id,
+                            InstanceRole.role == 'admin'
+                        ).delete()
+
+                # refresh custom emoji
+                if not instance_banned(instance.domain):
+                    for emoji in instance_data['custom_emojis']:
+                        token = emoji['custom_emoji']['shortcode']
+                        aliases = [keyword['keyword'] for keyword in emoji['keywords']]
+                        existing_emoji = session.query(Emoji).filter(Emoji.token == f":{token}:").first()
+                        if existing_emoji:
+                            existing_emoji.url = emoji['custom_emoji']['image_url']
+                            existing_emoji.category = emoji['custom_emoji']['category']
+                            existing_emoji.aliases = ' '.join(aliases)
+                        else:
+                            new_emoji = Emoji(instance_id=instance.id, token=f':{token}:',
+                                              url=emoji['custom_emoji']['image_url'],
+                                              category=emoji['custom_emoji']['category'],
+                                              aliases=' '.join(aliases))
+                            session.add(new_emoji)
+                        session.commit()
+
+                # determine if they're a liability - open registration with no captcha makes them a source of problems
+                instance.liability = instance_data['site_view']['local_site']['registration_mode'] == 'Open' \
+                                     and instance_data['site_view']['local_site']['captcha_enabled'] is False \
+                                     and instance_data['site_view']['local_site']['require_email_verification'] is False
+
+            cache.delete_memoized(get_emoji_replacements)
+        except Exception:
+            session.rollback()
+            instance.failures += 1
+        finally:
+            if response is not None:
+                response.close()
+        session.commit()
+
+    # Handle admin roles for MBIN instances
+    """
+    (unlike Lemmy / PieFed, API response for this endpoint doesn't give enough info to create User,
+    only add instance role info to Users that the DB is already aware of)
+    """
+    if instance.online() and instance.software == 'mbin':
+        response = None
+        try:
+            response = get_request(f'https://{instance.domain}/api/users/admins')
+            if response and response.status_code == 200:
+                instance_data = response.json()
+                admin_user_ids = []
+
+                for item in instance_data['items']:
+                    username = item['username'] if 'username' in item else None
+                    if username and (item.get('isAdmin') or item.get('isGlobalModerator')):
+                        user = session.query(User).filter_by(user_name=username, instance_id=instance.id).first()
+                        if user:
+                            admin_user_ids.append(user.id)
+                            if not instance.user_is_admin(user.id):
+                                new_instance_role = InstanceRole(
+                                    instance_id=instance.id,
+                                    user_id=user.id,
+                                    role='admin'
+                                )
+                                session.add(new_instance_role)
+
+                # Remove old admin roles
+                for instance_admin in session.query(InstanceRole).filter_by(instance_id=instance.id):
+                    if instance_admin.user_id not in admin_user_ids:
+                        session.query(InstanceRole).filter(
+                            InstanceRole.user_id == instance_admin.user_id,
+                            InstanceRole.instance_id == instance.id,
+                            InstanceRole.role == 'admin'
+                        ).delete()
+        except Exception:
+            session.rollback()
+            instance.failures += 1
+        finally:
+            if response is not None:
+                response.close()
+        session.commit()
+
+
 @celery.task
 def monitor_healthy_instances():
     """Check healthy instances to see if still healthy"""
@@ -567,195 +762,15 @@ def monitor_healthy_instances():
         ).all()
 
         for instance in instances:
-            if instance_banned(instance.domain) or instance.domain == 'flipboard.com':
+            domain = instance.domain
+            if instance_banned(domain) or domain == 'flipboard.com':
                 continue
 
-            nodeinfo_href = instance.nodeinfo_href
-            if (instance.software == 'lemmy' and instance.version is not None and
-                    instance.version >= '0.19.4' and instance.nodeinfo_href and
-                    instance.nodeinfo_href.endswith('nodeinfo/2.0.json')):
-                nodeinfo_href = None
-
-            if not nodeinfo_href:
-                try:
-                    nodeinfo = get_request_instance(
-                        f"https://{instance.domain}/.well-known/nodeinfo",
-                        headers=HEADERS,
-                        instance=instance
-                    )
-
-                    if nodeinfo.status_code == 200:
-                        nodeinfo_json = nodeinfo.json()
-                        for links in nodeinfo_json['links']:
-                            if isinstance(links, dict) and 'rel' in links and links['rel'] in [
-                                'http://nodeinfo.diaspora.software/ns/schema/2.0',
-                                'https://nodeinfo.diaspora.software/ns/schema/2.0',
-                                'http://nodeinfo.diaspora.software/ns/schema/2.1'
-                            ]:
-                                instance.nodeinfo_href = links['href']
-                                instance.failures = 0
-                                instance.dormant = False
-                                instance.gone_forever = False
-                                break
-                            else:
-                                instance.failures += 1
-                    elif nodeinfo.status_code >= 300:
-                        current_app.logger.info(f"{instance.domain} has no well-known/nodeinfo response")
-                        instance.failures += 1
-                except Exception:
-                    session.rollback()
-                    instance.failures += 1
-                finally:
-                    nodeinfo.close()
-                session.commit()
-
-            if instance.nodeinfo_href:
-                try:
-                    node = get_request_instance(instance.nodeinfo_href, headers=HEADERS, instance=instance)
-                    if node.status_code == 200:
-                        node_json = node.json()
-                        if 'software' in node_json:
-                            instance.software = node_json['software']['name'].lower()[:50]
-                            instance.version = node_json['software']['version'][:50]
-                            instance.active_1mo = node_json['usage']['users']['activeMonth']
-                            instance.active_6mo = node_json['usage']['users']['activeHalfyear']
-                            instance.failures = 0
-                            instance.dormant = False
-                            instance.gone_forever = False
-                    elif node.status_code >= 300:
-                        instance.nodeinfo_href = None
-                        instance.failures += 1
-                        instance.most_recent_attempt = utcnow()
-                        if instance.failures > 5:
-                            instance.dormant = True
-                            instance.start_trying_again = utcnow() + timedelta(days=5)
-                except Exception:
-                    session.rollback()
-                    instance.failures += 1
-                    instance.most_recent_attempt = utcnow()
-                    if instance.failures > 5:
-                        instance.dormant = True
-                        instance.start_trying_again = utcnow() + timedelta(days=5)
-                    if instance.failures > 12:
-                        instance.gone_forever = True
-                finally:
-                    node.close()
-
-                session.commit()
-            else:
-                instance.failures += 1
-                instance.most_recent_attempt = utcnow()
-                if instance.failures > 5:
-                    instance.dormant = True
-                    instance.start_trying_again = utcnow() + timedelta(days=5)
-                if instance.failures > 12:
-                    instance.gone_forever = True
-                session.commit()
-
-            # Handle admin roles for Lemmy/PieFed instances
-            if instance.online() and (instance.software == 'lemmy' or instance.software == 'piefed' or instance.software == 'pylova' or instance.software == 'catodon'):
-                try:
-                    response = get_request(f'https://{instance.domain}/api/v3/site')
-                    if response and response.status_code == 200:
-                        instance_data = response.json()
-                        admin_profile_ids = []
-
-                        for admin in instance_data['admins']:
-                            profile_id = admin['person']['actor_id']
-                            if profile_id.startswith('https://') or profile_id.startswith('http://'):
-                                admin_profile_ids.append(profile_id.lower())
-                                user = find_actor_or_create(profile_id)
-                                if user and not instance.user_is_admin(user.id):
-                                    new_instance_role = InstanceRole(
-                                        instance_id=instance.id,
-                                        user_id=user.id,
-                                        role='admin'
-                                    )
-                                    session.add(new_instance_role)
-
-                        # Remove old admin roles
-                        for instance_admin in session.query(InstanceRole).filter_by(instance_id=instance.id):
-                            if instance_admin.user.profile_id() not in admin_profile_ids:
-                                session.query(InstanceRole).filter(
-                                    InstanceRole.user_id == instance_admin.user.id,
-                                    InstanceRole.instance_id == instance.id,
-                                    InstanceRole.role == 'admin'
-                                ).delete()
-
-                        # refresh custom emoji
-                        if not instance_banned(instance.domain):
-                            for emoji in instance_data['custom_emojis']:
-                                token = emoji['custom_emoji']['shortcode']
-                                aliases = [keyword['keyword'] for keyword in emoji['keywords']]
-                                existing_emoji = session.query(Emoji).filter(Emoji.token == f":{token}:").first()
-                                if existing_emoji:
-                                    existing_emoji.url = emoji['custom_emoji']['image_url']
-                                    existing_emoji.category = emoji['custom_emoji']['category']
-                                    existing_emoji.aliases = ' '.join(aliases)
-                                else:
-                                    new_emoji = Emoji(instance_id=instance.id, token=f':{token}:',
-                                                      url=emoji['custom_emoji']['image_url'],
-                                                      category=emoji['custom_emoji']['category'],
-                                                      aliases=' '.join(aliases))
-                                    session.add(new_emoji)
-                                session.commit()
-
-                        # determine if they're a liability - open registration with no captcha makes them a source of problems
-                        instance.liability = instance_data['site_view']['local_site']['registration_mode'] == 'Open' \
-                                             and instance_data['site_view']['local_site']['captcha_enabled'] is False \
-                                             and instance_data['site_view']['local_site']['require_email_verification'] is False
-
-                    cache.delete_memoized(get_emoji_replacements)
-                except Exception:
-                    session.rollback()
-                    instance.failures += 1
-                finally:
-                    if response:
-                        response.close()
-                session.commit()
-
-            # Handle admin roles for MBIN instances
-            """
-            (unlike Lemmy / PieFed, API response for this endpoint doesn't give enough info to create User,
-            only add instance role info to Users that the DB is already aware of)
-            """
-            if instance.online() and instance.software == 'mbin':
-                try:
-                    response = get_request(f'https://{instance.domain}/api/users/admins')
-                    if response and response.status_code == 200:
-                        instance_data = response.json()
-                        admin_user_ids = []
-
-                        for item in instance_data['items']:
-                            username = item['username'] if 'username' in item else None
-                            if username and (item.get('isAdmin') or item.get('isGlobalModerator')):
-                                user = session.query(User).filter_by(user_name=username, instance_id=instance.id).first()
-                                if user:
-                                    admin_user_ids.append(user.id)
-                                    if not instance.user_is_admin(user.id):
-                                        new_instance_role = InstanceRole(
-                                            instance_id=instance.id,
-                                            user_id=user.id,
-                                            role='admin'
-                                        )
-                                        session.add(new_instance_role)
-
-                        # Remove old admin roles
-                        for instance_admin in session.query(InstanceRole).filter_by(instance_id=instance.id):
-                            if instance_admin.user_id not in admin_user_ids:
-                                session.query(InstanceRole).filter(
-                                    InstanceRole.user_id == instance_admin.user_id,
-                                    InstanceRole.instance_id == instance.id,
-                                    InstanceRole.role == 'admin'
-                                ).delete()
-                except Exception:
-                    session.rollback()
-                    instance.failures += 1
-                finally:
-                    if response:
-                        response.close()
-                session.commit()
-
+            try:
+                _monitor_instance(session, instance, HEADERS)
+            except Exception as e:  # One misbehaving instance must not abort the whole run
+                session.rollback()
+                current_app.logger.warning(f'monitor_healthy_instances: error checking {domain}: {e}')
 
     except Exception:
         session.rollback()
