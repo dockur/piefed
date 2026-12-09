@@ -410,7 +410,7 @@ Copy `env.sample` to `.env` and edit it to suit your server. Each entry lists th
 
 - **SPICY_UNDER_10** (float) / **SPICY_UNDER_30** (float) / **SPICY_UNDER_60** (float) - Multipliers that amplify the effect of early votes in the "hot" sort's spicy score: the first 10 total votes get the first multiplier, votes up to 30 the second, and so on (all default 1.0, i.e. no amplification).
 - **VOTE_QUOTA** (int) - Maximum votes a user can cast per day (default 240).
-- **ANOOBIS** (flag) / **ANOOBIS_DIFFICULTY_DESKTOP** (int) / **ANOOBIS_DIFFICULTY_MOBILE** (int) - Enables a proof-of-work challenge for anonymous visitors to make scraping harder, with separate difficulty levels for desktop (default 19) and mobile (default 12).
+- **ANOOBIS** (flag) / **ANOOBIS_DIFFICULTY_DESKTOP** (int) / **ANOOBIS_DIFFICULTY_MOBILE** (int) - Enables a proof-of-work challenge for anonymous visitors to make scraping harder, with separate difficulty levels for desktop (default 19) and mobile (default 12). A value of 22 provides a delay of about 5 - 10 seconds.
 - **FLAG_THROWAWAY_EMAILS** (flag) - Flags registrations using disposable/throwaway email addresses.
 - **ALLOW_AI_CRAWLERS** (flag) - Permits known AI crawler user-agents to access the instance.
 - **RSS_FEEDS** (flag) - Allows people to add RSS feeds to communities.
