@@ -1937,6 +1937,23 @@ def login_required_if_private_instance(func):
     return decorated_view
 
 
+def browse_allowed_if_weak_privacy(func):   # same as login_required_if_private_instance except checks current_app.config['PRIVACY_MODE']
+    @wraps(func)
+    def decorated_view(*args, **kwargs):
+        if is_activitypub_request():
+            return func(*args, **kwargs)
+        if current_app.config['CONTENT_WARNING'] and request.cookies.get('warned') is None:
+            return redirect(url_for('main.content_warning', next=request.path))
+        if current_app.config['PRIVACY_MODE'] == 'weak':
+            return func(*args, **kwargs)
+        if (g.site.private_instance and current_user.is_authenticated) or is_activitypub_request() or g.site.private_instance is False:
+            return func(*args, **kwargs)
+        else:
+            return redirect(url_for('auth.login', next=referrer()))
+
+    return decorated_view
+
+
 def auth_required_if_private(func):
     @wraps(func)
     def decorated_view(*args, **kwargs):

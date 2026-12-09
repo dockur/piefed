@@ -25,7 +25,7 @@ from app.models import Feed, FeedMember, FeedItem, Community, NotificationSubscr
     CommunityMember, User, FeedJoinRequest, Instance, Topic, CommunityJoinRequest
 from app.shared.feed import join_feed, _feed_add_community, announce_feed_delete_to_subscribers, edit_feed, \
     form_communities_to_ids, make_feed, delete_feed
-from app.utils import site_last_active
+from app.utils import site_last_active, browse_allowed_if_weak_privacy
 from app.utils import show_ban_message, piefed_markdown_to_lemmy_markdown, markdown_to_html, render_template, \
     user_filters_posts, joined_communities, menu_instance_feeds, validation_required, feed_membership, \
     gibberish, get_task_session, instance_banned, menu_subscribed_feeds, referrer, community_membership, \
@@ -341,7 +341,7 @@ def feed_notification(feed_id: int):
 
 
 # @bp.route('/f/<actor>', methods=['GET']) - defined in activitypub/routes.py, which calls this function for user requests. A bit weird.
-@login_required_if_private_instance
+@browse_allowed_if_weak_privacy
 @check_anoobis
 def show_feed(feed):
     block_honey_pot()

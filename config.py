@@ -206,3 +206,5 @@ class Config(object):
     RSS_FEEDS = os.environ.get('RSS_FEEDS') or False
 
     CHAN_DETECTION_ENDPOINT = os.environ.get('CHAN_DETECTION_ENDPOINT') or ''
+
+    PRIVACY_MODE = os.environ.get('PRIVACY_MODE') or 'strong'

@@ -61,7 +61,7 @@ from app.utils import get_setting, render_template, markdown_to_html, validation
     approval_required, permission_required, aged_account_required, communities_banned_from_all_users, \
     moderating_communities_ids_all_users, block_honey_pot, user_pronouns, community_membership_private, \
     show_reason_why_no_federation, can_upload_video, banned_instances, is_invalid_get_request_uri, user_ip_banned, \
-    check_anoobis, calculate_rss_cache_timeout, opengraph_parse
+    check_anoobis, calculate_rss_cache_timeout, opengraph_parse, browse_allowed_if_weak_privacy
 from app.shared.post import make_post, sticky_post
 from app.shared.tasks import task_selector
 from app.shared.community import leave_community
@@ -262,7 +262,7 @@ def _make_community_results_datalist_html(community_name):
 
 
 # @bp.route('/c/<actor>', methods=['GET']) - defined in activitypub/routes.py, which calls this function for user requests. A bit weird.
-@login_required_if_private_instance
+@browse_allowed_if_weak_privacy
 @check_anoobis
 def show_community(community: Community):
     if community.banned:

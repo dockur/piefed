@@ -17,7 +17,7 @@ from app.inoculation import inoculation
 from app.models import Topic, Community, NotificationSubscription, PostReply, utcnow
 from app.topic import bp
 from app.topic.forms import SuggestTopicsForm
-from app.utils import site_last_active
+from app.utils import site_last_active, browse_allowed_if_weak_privacy
 from app.utils import render_template, user_filters_posts, validation_required, login_required, \
     gibberish, get_deduped_post_ids, paginate_post_ids, post_ids_to_models, blocked_communities, \
     recently_upvoted_posts, recently_downvoted_posts, blocked_or_banned_instances, blocked_users, \
@@ -29,7 +29,7 @@ from app.rss_extras import RSSFeed
 
 
 @bp.route('/topic/<path:topic_path>', methods=['GET'])
-@login_required_if_private_instance
+@browse_allowed_if_weak_privacy
 @check_anoobis
 def show_topic(topic_path):
     block_honey_pot()

@@ -44,7 +44,7 @@ from app.utils import render_template, get_setting, request_etag_matches, return
     moderating_communities_ids, user_notes, login_required, safe_order_by, filtered_out_communities, \
     num_topics, referrer, block_honey_pot, user_pronouns, get_instance_stickies, \
     community_membership_private, favorite_communities, mimetype_from_url, check_anoobis, get_request, \
-    store_files_in_s3, calculate_rss_cache_timeout
+    store_files_in_s3, calculate_rss_cache_timeout, browse_allowed_if_weak_privacy
 from app.models import Community, CommunityMember, Post, Site, User, utcnow, Topic, Instance, \
     Notification, Language, community_language, ModLog, Feed, FeedItem, CmsPage, BannedInstances, BotChallenge
 from app.ldap_utils import test_ldap_connection, sync_user_to_ldap, login_with_ldap
@@ -55,7 +55,7 @@ from app.rss_extras import RSSFeed
 @bp.route('/home', methods=['GET'])
 @bp.route('/home/<sort>', methods=['GET'])
 @bp.route('/home/<sort>/<view_filter>', methods=['GET'])
-@login_required_if_private_instance
+@browse_allowed_if_weak_privacy
 def index(sort=None, view_filter=None):
     if 'application/ld+json' in request.headers.get('Accept', '') or 'application/activity+json' in request.headers.get(
             'Accept', ''):
@@ -252,7 +252,7 @@ def home_page(sort, view_filter, page, result_id, low_bandwidth, tag):
 
 
 @bp.route('/topics', methods=['GET'])
-@login_required_if_private_instance
+@browse_allowed_if_weak_privacy
 def list_topics():
     verification_warning()
     topics = topic_tree()
@@ -283,7 +283,7 @@ def add_post():
 
 @bp.route('/communities', methods=['GET'])
 @limiter.limit("20 per 1 minutes", methods=['GET', 'POST'])
-@login_required_if_private_instance
+@browse_allowed_if_weak_privacy
 def list_communities():
     verification_warning()
     search_param = request.args.get('search', '').strip()
@@ -1190,7 +1190,7 @@ def static_manifest():
 
 
 @bp.route('/feeds', methods=['GET', 'POST'])
-@login_required_if_private_instance
+@browse_allowed_if_weak_privacy
 def list_feeds():
     # default to no public feeds
     server_has_feeds = False
@@ -1228,7 +1228,7 @@ def list_feeds():
 
 
 @bp.route('/explore')
-@login_required_if_private_instance
+@browse_allowed_if_weak_privacy
 def explore():
     topics = topic_tree()
     return render_template('explore.html', topics=topics, menu_instance_feeds=menu_instance_feeds(),
@@ -1324,7 +1324,7 @@ def index_rss(feed_type=None):
 
 @bp.route('/statistics')
 @bp.route('/statistics/<software>')
-@login_required_if_private_instance
+@browse_allowed_if_weak_privacy
 def statistics(software=''):
     page = request.args.get('page', 1, type=int)
     low_bandwidth = request.cookies.get('low_bandwidth', '0') == '1'
