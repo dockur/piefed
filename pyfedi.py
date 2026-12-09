@@ -139,7 +139,7 @@ def after_request(response):
     response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, Accept, User-Agent'
     
     # Don't set cookies for static resources or ActivityPub responses to make them cachable
-    if request.path.startswith('/static/') or request.path.startswith('/bootstrap/static/') or request.path == '/favicon.ico' or response.content_type == 'application/activity+json':
+    if request.path.startswith('/static/') or request.path.startswith('/bootstrap/static/') or request.path == '/favicon.ico' or request.path == '/service_worker.js' or response.content_type == 'application/activity+json':
         # Remove session cookies that mess up caching
         if 'session' in dir(flask):
             from flask import session
