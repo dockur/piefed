@@ -27,7 +27,8 @@ def send_password_reset_email(user):
                text_body=render_template('email/reset_password.txt',
                                          user=user, token=token, domain=current_app.config['SERVER_NAME']),
                html_body=render_template('email/reset_password.html',
-                                         user=user, token=token, domain=current_app.config['SERVER_NAME']))
+                                         user=user, token=token, domain=current_app.config['SERVER_NAME']),
+               send_now=True)
 
 
 def send_verification_email(user):
@@ -35,7 +36,8 @@ def send_verification_email(user):
                sender=f'{g.site.name} <{current_app.config["MAIL_FROM"]}>',
                recipients=[user.email],
                text_body=render_template('email/verification.txt', user=user, domain=current_app.config['SERVER_NAME']),
-               html_body=render_template('email/verification.html', user=user, domain=current_app.config['SERVER_NAME']))
+               html_body=render_template('email/verification.html', user=user, domain=current_app.config['SERVER_NAME']),
+               send_now=True)
 
 
 def send_registration_approved_email(user):
@@ -137,9 +139,17 @@ def send_async_email(subject, sender, recipients, text_body, html_body, reply_to
                 return e.response['Error']['Message']
 
 
-def send_email(subject, sender, recipients: List[str], text_body, html_body, reply_to=None):
+def send_email(subject, sender, recipients: List[str], text_body, html_body, reply_to=None, send_now=False):
+    # send_now: bypass the celery queue for time-sensitive emails (e.g. password resets) which a backed-up queue could delay
     if current_app.debug:
         send_async_email(subject, sender, recipients, text_body, html_body, reply_to)
+    elif send_now:
+        try:
+            send_async_email(subject, sender, recipients, text_body, html_body, reply_to)
+        except Exception:
+            # don't break the calling request (e.g. registration, profile edit) - fall back to the queue
+            current_app.logger.exception('Immediate email send failed, queueing instead')
+            send_async_email.delay(subject, sender, recipients, text_body, html_body, reply_to)
     else:
         send_async_email.delay(subject, sender, recipients, text_body, html_body, reply_to)
 
