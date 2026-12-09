@@ -720,6 +720,8 @@ At /admin/pages there is a markdown-based CMS which you can use to add pages to 
 
 All other urls have no special behaviour and will just display the page.
 
+**See https://codeberg.org/rimu/pyfedi/src/branch/main/docs/Admin%20documentation.md for a guide to various admin settings.**
+
 ---
 
 <div id="push-notifications"></div>

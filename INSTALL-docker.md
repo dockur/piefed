@@ -160,3 +160,5 @@ Refer to the bare metal install instructions for details about setting up email,
 
 If your server has 4 GB of RAM or less then the default postgresql configuration in compose.yaml might use too much RAM.
 See [this discussion](https://piefed.social/c/piefed_help/p/1867393/re-kopitalk-piefed-website-inaccessible) for tuning ideas.
+
+See https://codeberg.org/rimu/pyfedi/src/branch/main/docs/Admin%20documentation.md for a guide to various admin settings.

@@ -369,6 +369,7 @@ Copy `env.sample` to `.env` and edit it to suit your server. Each entry lists th
 - **CACHE_REDIS_URL** (string) - Redis URL for the cache when using `RedisCache` (default db 1); check `/testredis` to verify.
 - **CELERY_BROKER_URL** (string) / **RESULT_BACKEND** (string) - Redis URLs for the Celery task queue and results (default db 0).
 - **REDIS_MEMORY_LIMIT** (int) - Federation pauses once Redis uses this much memory in bytes (default 200 MB); `-1` disables the check.
+- **CELERY_CONCURRENCY** (int) - How many background worker processes to run. These are needed for federation. Defaults to 4. Up to 15 may be needed during busy times.
 
 ## Error tracking and geolocation
 
