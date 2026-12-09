@@ -47,3 +47,24 @@ def test_business_logic_error_still_sent_to_sentry(client, auth_headers, monkeyp
     assert r.status_code == 400
     assert r.get_json()['message'] == 'A subscription for this community already existed.'
     assert len(calls) == 1
+
+
+def test_instance_is_private_not_sent_to_sentry(client, app, monkeypatch):
+    calls = []
+    monkeypatch.setattr(sentry_sdk, 'capture_exception', lambda e: calls.append(e))
+
+    from app import db
+    from app.models import Site
+    with app.app_context():
+        Site.query.get(1).private_instance = True
+        db.session.commit()
+    try:
+        # no Authorization header on a private instance -> instance_is_private
+        r = client.get('/api/alpha/community', query_string={'name': 'whatever'})
+        assert r.status_code == 400
+        assert r.get_json()['message'] == 'instance_is_private'
+        assert calls == []
+    finally:
+        with app.app_context():
+            Site.query.get(1).private_instance = False
+            db.session.commit()

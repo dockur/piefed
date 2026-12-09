@@ -98,7 +98,7 @@ admin_bp = ApiBlueprint(
 # Login/token failure messages clients are expected to match on; these are not
 # server bugs, so they are never reported to Sentry
 AUTH_ERROR_MESSAGES = ('incorrect_login', 'email_not_verified', 'registration_application_is_pending',
-                       'registration_denied', 'site_ban', 'deleted', 'No object found.')
+                       'registration_denied', 'site_ban', 'deleted', 'No object found.', 'instance_is_private')
 
 
 def shared_error_handler(e):

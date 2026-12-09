@@ -107,9 +107,18 @@ def create_app(config_class=Config):
 
     if app.config['SENTRY_DSN']:
         import sentry_sdk
+
+        def _drop_expected_auth_errors(event, hint):
+            # instance_is_private is an expected response on private instances, not a server bug
+            for exc in event.get('exception', {}).get('values', []):
+                if exc.get('value') == 'instance_is_private':
+                    return None
+            return event
+
         sentry_sdk.init(
             dsn=app.config["SENTRY_DSN"],
             enable_tracing=False,
+            before_send=_drop_expected_auth_errors,
         )
 
     app.wsgi_app = StripCookieVaryForAnonymous(ProxyFix(app.wsgi_app, x_for=1))

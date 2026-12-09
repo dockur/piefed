@@ -687,8 +687,7 @@ def monitor_healthy_instances():
                             for emoji in instance_data['custom_emojis']:
                                 token = emoji['custom_emoji']['shortcode']
                                 aliases = [keyword['keyword'] for keyword in emoji['keywords']]
-                                existing_emoji = session.query(Emoji).filter(Emoji.instance_id == instance.id,
-                                                                             Emoji.token == f":{token}:").first()
+                                existing_emoji = session.query(Emoji).filter(Emoji.token == f":{token}:").first()
                                 if existing_emoji:
                                     existing_emoji.url = emoji['custom_emoji']['image_url']
                                     existing_emoji.category = emoji['custom_emoji']['category']
