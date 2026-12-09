@@ -1870,66 +1870,85 @@ def register(app):
         with app.app_context():
             # pull down the community.full.json
             print('Pulling in the lemmyverse data ...')
-            resp = get_request('https://data.lemmyverse.net/data/community.full.json')
-            community_json = resp.json()
-            resp.close()
+            community_json = None
+            try:
+                resp = get_request('https://data.lemmyverse.net/data/community.full.json')
+                try:
+                    if resp.status_code == 200:
+                        community_json = resp.json()
+                    else:
+                        print(f'Could not get lemmyverse data: HTTP {resp.status_code}')
+                finally:
+                    resp.close()
+            except Exception as e:
+                print(f'Could not get lemmyverse data: {e}')
 
-            # get the banned urls list
-            print('Getting the banned domains list ...')
-            banned_urls = list(db.session.execute(text('SELECT domain FROM "banned_instances"')).scalars())
+            if community_json is None:
+                print('Skipping community lists, existing files left unchanged.')
+            else:
+                # get the banned urls list
+                print('Getting the banned domains list ...')
+                banned_urls = list(db.session.execute(text('SELECT domain FROM "banned_instances"')).scalars())
 
-            # iterate over the entries and get out the url and the nsfw status in a new list
-            print('Generating the communities lists ...')
-            all_communities = []
-            all_sfw_communities = []
-            for c in community_json:
-                # skip if the domain is banned
-                if c['baseurl'] in banned_urls:
-                    continue
+                # iterate over the entries and get out the url and the nsfw status in a new list
+                print('Generating the communities lists ...')
+                all_communities = []
+                all_sfw_communities = []
+                for c in community_json:
+                    # skip if the domain is banned
+                    if c['baseurl'] in banned_urls:
+                        continue
 
-                # sort out any that have less than 50 posts
-                elif c['counts']['posts'] < 50:
-                    continue
+                    # sort out any that have less than 50 posts
+                    elif c['counts']['posts'] < 50:
+                        continue
 
-                # sort out any that do not have greater than 10 active users over the past week
-                elif c['counts']['users_active_week'] < 10:
-                    continue
+                    # sort out any that do not have greater than 10 active users over the past week
+                    elif c['counts']['users_active_week'] < 10:
+                        continue
 
-                if is_bad_name(c['name']):
-                    continue
+                    if is_bad_name(c['name']):
+                        continue
 
-                # convert the url to server, community
-                server, community = extract_domain_and_actor(c['url'])
+                    # convert the url to server, community
+                    server, community = extract_domain_and_actor(c['url'])
 
-                # if the community is nsfw append to the all_communites only, if sfw, append to both
-                if c['nsfw']:
-                    all_communities.append(f'{community}@{server}')
-                else:
-                    all_communities.append(f'{community}@{server}')
-                    all_sfw_communities.append(f'{community}@{server}')
+                    # if the community is nsfw append to the all_communites only, if sfw, append to both
+                    if c['nsfw']:
+                        all_communities.append(f'{community}@{server}')
+                    else:
+                        all_communities.append(f'{community}@{server}')
+                        all_sfw_communities.append(f'{community}@{server}')
 
-            # add those lists to dicts
-            all_communities_json = {}
-            all_sfw_communities_json = {}
-            all_communities_json['all_communities'] = all_communities
-            all_sfw_communities_json['all_sfw_communities'] = all_sfw_communities
+                # add those lists to dicts
+                all_communities_json = {}
+                all_sfw_communities_json = {}
+                all_communities_json['all_communities'] = all_communities
+                all_sfw_communities_json['all_sfw_communities'] = all_sfw_communities
 
-            # write those files to disk as json
-            print('Saving the communities lists to app/static/tmp/ ...')
-            ensure_directory_exists('app/static/tmp')
-            with open('app/static/tmp/all_communities.json', 'w') as acj:
-                json.dump(all_communities_json, acj)
+                # write those files to disk as json
+                print('Saving the communities lists to app/static/tmp/ ...')
+                ensure_directory_exists('app/static/tmp')
+                with open('app/static/tmp/all_communities.json', 'w') as acj:
+                    json.dump(all_communities_json, acj)
 
-            with open('app/static/tmp/all_sfw_communities.json', 'w') as asfwcj:
-                json.dump(all_sfw_communities_json, asfwcj)
+                with open('app/static/tmp/all_sfw_communities.json', 'w') as asfwcj:
+                    json.dump(all_sfw_communities_json, asfwcj)
 
             print('Getting disposable email domain list...')
-            resp = get_request(
-                'https://raw.githubusercontent.com/disposable/disposable-email-domains/master/domains.txt')
-            if resp.status_code == 200:
-                with open('app/static/tmp/disposable_domains.txt', 'w') as f:
-                    f.write(resp.content.decode('utf-8'))
-                resp.close()
+            try:
+                resp = get_request('https://raw.githubusercontent.com/disposable/disposable-email-domains/master/domains.txt')
+                try:
+                    if resp.status_code == 200:
+                        ensure_directory_exists('app/static/tmp')
+                        with open('app/static/tmp/disposable_domains.txt', 'w') as f:
+                            f.write(resp.content.decode('utf-8'))
+                    else:
+                        print(f'Could not get disposable email domain list: HTTP {resp.status_code}')
+                finally:
+                    resp.close()
+            except Exception as e:
+                print(f'Could not get disposable email domain list: {e}')
 
             print('Done!')
 
