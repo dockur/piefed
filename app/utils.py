@@ -2011,6 +2011,10 @@ def auth_required_if_private(func):
         if not g.site.private_instance:
             return func(*args, **kwargs)
 
+        # Session-authenticated web users are allowed too - the web UI calls some API endpoints (e.g. image upload from the comment editor) with cookies only
+        if current_user.is_authenticated:
+            return func(*args, **kwargs)
+
         # Make sure header is present
         auth = request.headers.get('Authorization')
         if not auth:
