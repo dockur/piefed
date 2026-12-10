@@ -9,7 +9,7 @@ from flask import redirect, url_for, flash, current_app, abort, request, g, make
 from flask_babel import _, force_locale, gettext
 from flask_login import current_user
 from furl import furl
-from sqlalchemy import text, desc, Integer, case
+from sqlalchemy import text, desc, Integer, case, and_
 from sqlalchemy.orm.exc import NoResultFound
 from ics import Calendar, DisplayAlarm
 import ics
@@ -64,7 +64,7 @@ from app.utils import render_template, markdown_to_html, validation_required, \
     total_comments_on_post_and_cross_posts, approval_required, libretranslate_string, user_in_restricted_country, \
     site_language_code, block_honey_pot, joined_communities, moderating_communities, \
     instance_sticky_posts, instance_sticky_post_ids, user_access, show_reason_why_no_federation, \
-    community_membership_private, user_ip_banned, check_anoobis
+    community_membership_private, user_ip_banned, check_anoobis, emoji_filter_conditions
 
 
 @login_required_if_private_instance
@@ -577,8 +577,10 @@ def comment_emoji_reaction(comment_id, vote_direction, federate):
             return redirect(f'{comment.post.slug if comment.post.slug else fallback}#comment_{comment.id}')
     else:
         comment = PostReply.query.get(comment_id)
+        emoji_conditions = emoji_filter_conditions()
+        emoji_query = Emoji.query.filter(and_(*emoji_conditions)) if emoji_conditions else Emoji.query
         return render_template('post/choose_emoji.html', post=comment.post, title=_('Choose an emoji'), form=form,
-                               emojis=Emoji.query.order_by(Emoji.token).all())
+                               emojis=emoji_query.order_by(Emoji.token).all())
 
 
 @bp.route('/post/<int:comment_id>/emoji_list', methods=['GET'])
@@ -588,7 +590,11 @@ def comment_emoji_reaction(comment_id, vote_direction, federate):
 @approval_required
 def comment_emoji_list(comment_id):
     # order emoji by: instance_id=1 first, then trusted instances, then all others
-    emojis = Emoji.query.outerjoin(Instance, Emoji.instance_id == Instance.id).order_by(
+    emoji_conditions = emoji_filter_conditions()
+    emoji_query = Emoji.query.outerjoin(Instance, Emoji.instance_id == Instance.id)
+    if emoji_conditions:
+        emoji_query = emoji_query.filter(and_(*emoji_conditions))
+    emojis = emoji_query.order_by(
         case(
             (Emoji.instance_id == 1, 0),
             (Instance.trusted == True, 1),

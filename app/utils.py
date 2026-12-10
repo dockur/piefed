@@ -1197,15 +1197,18 @@ def html_to_text(html) -> str:
     return soup.get_text()
 
 
+def emoji_filter_conditions():
+    """SQL conditions excluding emoji whose image URL matches the emoji filter list."""
+    if filter := get_setting('emoji_filter'):
+        return [~Emoji.url.like(f'%{pattern.strip()}%') for pattern in filter.split('\n') if pattern.strip()]
+    return []
+
+
 @cache.memoize(timeout=5000)
 def get_emoji_replacements():
-    if filter := get_setting('emoji_filter'):
-        patterns = filter.split('\n')
-        conditions = [~Emoji.url.like(f'%{pattern.strip()}%') for pattern in patterns if pattern.strip()]
-        if conditions:
-            return {e.token: e.url for e in db.session.query(Emoji).filter(and_(*conditions))}
-        else:
-            return {e.token: e.url for e in db.session.query(Emoji)}
+    conditions = emoji_filter_conditions()
+    if conditions:
+        return {e.token: e.url for e in db.session.query(Emoji).filter(and_(*conditions))}
     else:
         return {e.token: e.url for e in db.session.query(Emoji)}
 
