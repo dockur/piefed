@@ -971,7 +971,7 @@ def reply_report_view(report, reply_id, user_id, variant=1) -> dict:
                              is_creator_moderator=is_creator_moderator,
                              is_creator_admin=is_creator_admin)
     report_json['comment_creator'] = user_view(user=report.suspect_user_id, variant=1, stub=True, user_id=user_id)
-    report_json['creator'] = user_view(user=user_id, variant=1, stub=True, user_id=user_id)
+    report_json['creator'] = user_view(user=report.reporter_id, variant=1, stub=True, user_id=user_id)
 
     report_json['comment_report'] = {
         'id': report.id,
