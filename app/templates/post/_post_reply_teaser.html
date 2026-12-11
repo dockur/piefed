@@ -9,7 +9,7 @@
       to create a new comment - that file needs to be kept in sync with this one.
 #}
 {% if current_user.is_authenticated -%}
-    {% set collapsed = ((post_reply.score <= current_user.reply_collapse_threshold and post_reply.collapsible) or post_reply.deleted)
+    {% set collapsed = ((post_reply.score <= current_user.reply_collapse_threshold and post_reply.collapsible and not post_reply.user_id == current_user.id) or post_reply.deleted)
                        and not no_collapse -%}
 {% else -%}
     {% set collapsed = (post_reply.score <= -10 and post_reply.collapsible) and not no_collapse -%}
