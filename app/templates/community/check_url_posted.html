@@ -31,7 +31,7 @@
 <input id="retrieved_title" type="hidden" value="{{ title }}" hx-swap-oob="true">
 {% endif -%}
 {% if description -%}
-<input id="retrieved_description" type="hidden" value="{{ description }}" hx-swap-oob="true">
+<input id="retrieved_description" type="hidden" value="{{ description|blockquote_text }}" hx-swap-oob="true">
 {% endif -%}
 {% if image -%}
 <input id="retrieved_image" type="hidden" value="{{ image }}" hx-swap-oob="true">

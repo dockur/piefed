@@ -5364,3 +5364,12 @@ def get_notable_accounts():
         return sorted([username(url) for url in file_get_contents('notable.txt').split('\n')])
     except:
         return []
+
+
+def blockquote_text(text:str) -> str:
+    """Turns a block of text into a markdown-formatted blockquote."""
+
+    text_lines = text.strip().splitlines()
+    text_lines = [f"> {line.rstrip()}" for line in text_lines]
+    
+    return "\n".join(text_lines)
