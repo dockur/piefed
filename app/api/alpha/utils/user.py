@@ -679,13 +679,6 @@ def get_user_notifications(auth, data):
     if limit > current_app.config["PAGE_LENGTH"]:
         limit = current_app.config["PAGE_LENGTH"]
 
-    # items dict
-    items = []
-
-    # setup the db query/generator all notifications for the user
-    user_notifications = Notification.query.filter_by(user_id=user.id).order_by(desc(Notification.created_at)).\
-        paginate(page=page, per_page=limit, error_out=False)
-
     # currently supported notif types
     supported_notif_types = [
         NOTIF_USER,
@@ -694,41 +687,36 @@ def get_user_notifications(auth, data):
         NOTIF_POST,
         NOTIF_REPLY,
         NOTIF_FEED,
-        NOTIF_MENTION
+        NOTIF_MENTION,
     ]
 
-    # new
-    if status == 'Unread' or status == 'New':
-        for item in user_notifications:
-            if item.read == False and item.notif_type in supported_notif_types:
-                if isinstance(item.subtype, str):
-                    try:
-                        notif = _process_notification_item(item)
-                        items.append(notif)
-                    except AttributeError:
-                        # Something couldn't be fetched from the db, just skip
-                        continue
-    # all
-    elif status == 'All':
-        for item in user_notifications:
-            if isinstance(item.subtype, str) and item.notif_type in supported_notif_types:
-                try:
-                    notif = _process_notification_item(item)
-                    items.append(notif)
-                except AttributeError:
-                    # Something couldn't be fetched from the db, just skip
-                    continue
-    # read
-    elif status == 'Read':
-        for item in user_notifications:
-            if item.read == True and item.notif_type in supported_notif_types:
-                if isinstance(item.subtype, str):
-                    try:
-                        notif = _process_notification_item(item)
-                        items.append(notif)
-                    except AttributeError:
-                        # Something couldn't be fetched from the db, just skip
-                        continue
+    # Start building the query
+    user_notifications = Notification.query.filter(Notification.user_id == user.id,
+                                                   Notification.notif_type.in_(supported_notif_types),
+                                                   Notification.subtype != None)
+
+    # Some more filters
+    if status == "Read":
+        user_notifications = user_notifications.filter(Notification.read == True)
+    elif status in ["Unread", "New"]:
+        user_notifications = user_notifications.filter(Notification.read == False)
+
+    # Sort
+    user_notifications = user_notifications.order_by(desc(Notification.created_at))
+
+    # Paginate
+    user_notifications = user_notifications.paginate(page=page, per_page=limit, error_out=False)
+
+    # items dict
+    items = []
+
+    for item in user_notifications:
+        try:
+            notif = _process_notification_item(item)
+            items.append(notif)
+        except AttributeError:
+            # Something couldn't be fetched from the db, just skip
+            continue
 
     # get counts for new/read/all
     counts = {}
