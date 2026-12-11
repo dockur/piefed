@@ -482,6 +482,7 @@ def allowlist_html(html: str, a_target='_blank', test_env=False) -> str:
         else:
             # Filter and sanitize attributes
             allowed_attrs = ['href', 'src', 'alt', 'class', 'id']
+            
             # Add image-specific attributes for enhanced-images markdown extra
             if tag.name == 'img':
                 allowed_attrs.extend(['width', 'height', 'align', 'title', 'data-enhanced-img'])
@@ -509,9 +510,12 @@ def allowlist_html(html: str, a_target='_blank', test_env=False) -> str:
             for attr in list(tag.attrs):
                 if attr not in allowed_attrs:
                     del tag[attr]
-            # Remove some mastodon guff - spans with class "invisible"
-            if tag.name == 'span' and 'class' in tag.attrs and 'invisible' in tag.attrs['class']:
-                tag.extract()
+            
+            # Unwrap Mastodon's hidden URL fragments
+            if tag.name == 'span' and 'class' in tag.attrs and ('invisible' in tag.attrs['class'] or
+                                                                'ellipsis' in tag.attrs['class']):
+                tag.unwrap()
+            
             # Add nofollow and target=_blank to anchors
             if tag.name == 'a' and tag.attrs.get('href') is not None:
                 if not tag.attrs.get('href', "").startswith("#"):
