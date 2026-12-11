@@ -4252,6 +4252,7 @@ def process_banned_message(banned_json, instance_domain: str, session):
                 VALUES (:user_id, :instance_id, :banned_until)
                 ON CONFLICT (user_id, instance_id)
                 DO UPDATE SET banned_until = EXCLUDED.banned_until
+                WHERE instance_ban.auto_ban IS NOT TRUE
                 '''
             ), {
                 "user_id": banned_person.id,

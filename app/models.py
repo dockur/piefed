@@ -199,6 +199,7 @@ class InstanceBan(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), primary_key=True)
     instance_id = db.Column(db.Integer, db.ForeignKey('instance.id'), primary_key=True)
     banned_until = db.Column(db.DateTime)
+    auto_ban = db.Column(db.Boolean, default=False)
 
 
 class Conversation(db.Model):

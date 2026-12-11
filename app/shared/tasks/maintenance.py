@@ -121,7 +121,8 @@ def process_expired_bans():
 
         expired_instance_bans = session.query(InstanceBan).filter(InstanceBan.banned_until != None, InstanceBan.banned_until < utcnow()).all()
         for expired_ban in expired_instance_bans:
-            session.execute(text('UPDATE "user" SET banned = false WHERE id = :user_id'), {'user_id': expired_ban.user_id})
+            if expired_ban.auto_ban:    # only auto-bans set user.banned, other instance_ban rows just record bans by remote instances
+                session.execute(text('UPDATE "user" SET banned = false, banned_until = null WHERE id = :user_id'), {'user_id': expired_ban.user_id})
             cache.delete_memoized(banned_instances, expired_ban.user_id)
             cache.delete_memoized(blocked_or_banned_instances, expired_ban.user_id)
             session.delete(expired_ban)

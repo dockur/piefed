@@ -1732,23 +1732,26 @@ def process_inbox_request(request_json, store_ap_json):
                             if not already_banned:
                                 blocked.banned = True
                                 if 'expires' in core_activity:
-                                    blocked.ban_until = core_activity['expires']
+                                    blocked.banned_until = core_activity['expires']
                                 elif 'endTime' in core_activity:
-                                    blocked.ban_until = core_activity['endTime']
+                                    blocked.banned_until = core_activity['endTime']
                                 session.commit()
 
                             if auto_ban and not already_banned:
                                 # Record which instance's ban triggered this, so a later Undo from that instance can reverse it
                                 existing_ban = session.query(InstanceBan).filter_by(user_id=blocked.id,
                                                                                     instance_id=blocker.instance_id).first()
+                                marker = existing_ban or InstanceBan(user_id=blocked.id, instance_id=blocker.instance_id)
+                                marker.auto_ban = True
+                                if 'expires' in core_activity:
+                                    marker.banned_until = core_activity['expires']
+                                elif 'endTime' in core_activity:
+                                    marker.banned_until = core_activity['endTime']
+                                else:
+                                    marker.banned_until = None
                                 if not existing_ban:
-                                    marker = InstanceBan(user_id=blocked.id, instance_id=blocker.instance_id)
-                                    if 'expires' in core_activity:
-                                        marker.banned_until = core_activity['expires']
-                                    elif 'endTime' in core_activity:
-                                        marker.banned_until = core_activity['endTime']
                                     session.add(marker)
-                                    session.commit()
+                                session.commit()
 
                             if remove_data:
                                 site_ban_remove_data(blocker.id, blocked)
@@ -1958,11 +1961,12 @@ def process_inbox_request(request_json, store_ap_json):
                                 # Only reverse the ban if it was auto-applied because of this instance (see /admin/user/auto_ban) -
                                 # also don't let a remote instance unban someone our own admins banned
                                 auto_ban_marker = session.query(InstanceBan).filter_by(user_id=unblocked.id,
-                                                                                       instance_id=unblocker.instance_id).first()
+                                                                                       instance_id=unblocker.instance_id,
+                                                                                       auto_ban=True).first()
                                 if auto_ban_marker:
                                     session.delete(auto_ban_marker)
                                     unblocked.banned = False
-                                    unblocked.ban_until = None
+                                    unblocked.banned_until = None
                                     session.commit()
                                     reason = shorten_string(core_activity['object']['summary'], 255) \
                                         if 'summary' in core_activity['object'] else ''
