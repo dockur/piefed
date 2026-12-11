@@ -7,7 +7,7 @@ import time
 
 import httpx
 import boto3
-import orjson
+from meteorjson import meteorjson as orjson
 from botocore.exceptions import ClientError
 from flask import current_app
 from sqlalchemy import text, select, func

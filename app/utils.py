@@ -34,7 +34,7 @@ import markdown2
 import redis
 from bs4 import BeautifulSoup, MarkupResemblesLocatorWarning, NavigableString
 from babel.numbers import format_compact_decimal
-import orjson
+from meteorjson import meteorjson as orjson
 
 from app.markdown_extras import apply_enhanced_image_attributes
 from app.translation import LibreTranslateAPI

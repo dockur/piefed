@@ -3,7 +3,7 @@ from typing import List
 from urllib.parse import urlparse
 from datetime import datetime
 import gzip
-import orjson
+from meteorjson import meteorjson as orjson
 
 from flask import current_app
 from flask_login import current_user

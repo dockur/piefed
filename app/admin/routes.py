@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from datetime import timedelta
 from time import sleep
 from io import BytesIO
-import orjson
+from meteorjson import meteorjson as orjson
 import shutil
 
 from flask import request, flash, json, url_for, current_app, redirect, g, abort, send_file

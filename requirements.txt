@@ -43,7 +43,7 @@ Authlib~=1.7.0
 webauthn~=3.0.0
 ldap3~=2.9.0
 sqlalchemy~=2.0.0
-orjson~=3.11.0
+meteorjson
 marshmallow~=4.3.0
 flask-smorest~=0.46.1
 ics~=0.7.0
