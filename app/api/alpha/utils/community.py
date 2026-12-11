@@ -389,6 +389,13 @@ def put_community_moderate_unban(auth, data):
     task_selector('unban_from_community', user_id=user_id, mod_id=user.id, community_id=community.id,
                   expiry=utcnow(), reason=res['reason'])
 
+    add_to_modlog('unban_user',
+                  actor=user,
+                  target_user=blocked,
+                  community=community,
+                  link_text=blocked.display_name(),
+                  link=blocked.link())
+
     # notify the unbanned user if they are local to this instance
     if blocked.is_local():
         # Notify unbanned person
