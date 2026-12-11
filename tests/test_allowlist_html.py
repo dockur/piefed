@@ -41,6 +41,20 @@ class TestAllowlistHtml(unittest.TestCase):
         self.assertEqual(result,
                          '<p>Visit <a href="https://example.com" rel="nofollow ugc" target="_blank">https://example.com</a> for more info.</p>\n')
 
+    def test_empty_markdown_link_uses_href_as_text(self):
+        """Test that empty Markdown links do not produce empty anchors"""
+        markdown = "[](https://google.com)"
+        result = markdown_to_html(markdown, test_env={'fn_string': 'fn-test'})
+        correct_html = '<p><a href="https://google.com" rel="nofollow ugc" target="_blank">https://google.com</a></p>\n'
+        self.assertEqual(result, correct_html)
+
+    def test_empty_markdown_fragment_link_stays_empty(self):
+        """Test that empty links to same-page anchors stay empty"""
+        markdown = '[](#section)'
+        correct_html = '<p><a href="#section-fn-test"></a></p>\n'
+        result = markdown_to_html(markdown, test_env={'fn_string': 'fn-test'})
+        self.assertEqual(result, correct_html)
+
     def test_angle_brackets_in_text(self):
         """Test that angle brackets in plain text are escaped"""
         html = "<p>Text with <Book Title and Volume> needs escaping</p>"

@@ -360,9 +360,9 @@ def allowlist_html(html: str, a_target='_blank', test_env=False) -> str:
     # substitute out the <code> snippets so that they don't inadvertently get formatted
     code_snippets, clean_html = stash_code_html(html, code_placeholder)
 
-    # avoid returning empty anchors
-    re_empty_anchor = re.compile(r'<a href="(.*?)" rel="nofollow ugc" target="_blank"><\/a>')
-    clean_html = re_empty_anchor.sub(r'<a href="\1" rel="nofollow ugc" target="_blank">\1</a>', clean_html)
+    # avoid returning empty anchors except if href starts with #
+    re_empty_anchor = re.compile(r'(<a href="((?!#)[^"]*)"[^>]*>)</a>')
+    clean_html = re_empty_anchor.sub(r'\1\2</a>', clean_html)
 
     # replace lemmy's spoiler markdown left in HTML
     clean_html = clean_html.replace('<h2>:::</h2>',
