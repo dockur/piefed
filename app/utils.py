@@ -360,9 +360,9 @@ def allowlist_html(html: str, a_target='_blank', test_env=False) -> str:
     # substitute out the <code> snippets so that they don't inadvertently get formatted
     code_snippets, clean_html = stash_code_html(html, code_placeholder)
 
-    # avoid returning empty anchors
-    re_empty_anchor = re.compile(r'<a href="(.*?)" rel="nofollow ugc" target="_blank"><\/a>')
-    clean_html = re_empty_anchor.sub(r'<a href="\1" rel="nofollow ugc" target="_blank">\1</a>', clean_html)
+    # avoid returning empty anchors except if href starts with #
+    re_empty_anchor = re.compile(r'(<a href="((?!#)[^"]*)"[^>]*>)</a>')
+    clean_html = re_empty_anchor.sub(r'\1\2</a>', clean_html)
 
     # replace lemmy's spoiler markdown left in HTML
     clean_html = clean_html.replace('<h2>:::</h2>',
@@ -482,6 +482,7 @@ def allowlist_html(html: str, a_target='_blank', test_env=False) -> str:
         else:
             # Filter and sanitize attributes
             allowed_attrs = ['href', 'src', 'alt', 'class', 'id']
+            
             # Add image-specific attributes for enhanced-images markdown extra
             if tag.name == 'img':
                 allowed_attrs.extend(['width', 'height', 'align', 'title', 'data-enhanced-img'])
@@ -509,9 +510,12 @@ def allowlist_html(html: str, a_target='_blank', test_env=False) -> str:
             for attr in list(tag.attrs):
                 if attr not in allowed_attrs:
                     del tag[attr]
-            # Remove some mastodon guff - spans with class "invisible"
-            if tag.name == 'span' and 'class' in tag.attrs and 'invisible' in tag.attrs['class']:
-                tag.extract()
+            
+            # Unwrap Mastodon's hidden URL fragments
+            if tag.name == 'span' and 'class' in tag.attrs and ('invisible' in tag.attrs['class'] or
+                                                                'ellipsis' in tag.attrs['class']):
+                tag.unwrap()
+            
             # Add nofollow and target=_blank to anchors
             if tag.name == 'a' and tag.attrs.get('href') is not None:
                 if not tag.attrs.get('href', "").startswith("#"):
@@ -5364,3 +5368,12 @@ def get_notable_accounts():
         return sorted([username(url) for url in file_get_contents('notable.txt').split('\n')])
     except:
         return []
+
+
+def blockquote_text(text:str) -> str:
+    """Turns a block of text into a markdown-formatted blockquote."""
+
+    text_lines = text.strip().splitlines()
+    text_lines = [f"> {line.rstrip()}" for line in text_lines]
+    
+    return "\n".join(text_lines)

@@ -1,6 +1,7 @@
 import unittest
 
-from app.utils import allowlist_html, community_link_to_href, feed_link_to_href, person_link_to_href, markdown_to_html
+from app.utils import allowlist_html, community_link_to_href, feed_link_to_href, html_to_text, person_link_to_href, \
+    markdown_to_html
 
 
 class TestAllowlistHtml(unittest.TestCase):
@@ -40,6 +41,32 @@ class TestAllowlistHtml(unittest.TestCase):
         result = allowlist_html(markdown_to_html(markdown, test_env={'fn_string': 'fn-test'}), test_env={'fn_string': 'fn-test'})
         self.assertEqual(result,
                          '<p>Visit <a href="https://example.com" rel="nofollow ugc" target="_blank">https://example.com</a> for more info.</p>\n')
+
+    def test_truncated_mastodon_link_keeps_hidden_url_fragments(self):
+        """See https://codeberg.org/rimu/pyfedi/issues/2026"""
+        url = 'https://www.example.org/a-long-url'
+        html = ('<a href="' + url + '"><span class="invisible">https://www.</span>'
+                '<span class="ellipsis">example.org/a-long</span>'
+                '<span class="invisible">-url</span></a>')
+
+        result = allowlist_html(html, test_env={'fn_string': 'fn-test'})
+        self.assertNotIn('<span class="invisible">', result)
+        self.assertNotIn('<span class="ellipsis">', result)
+        self.assertEqual(html_to_text(result), url)
+
+    def test_empty_markdown_link_uses_href_as_text(self):
+        """Test that empty Markdown links do not produce empty anchors"""
+        markdown = "[](https://google.com)"
+        result = markdown_to_html(markdown, test_env={'fn_string': 'fn-test'})
+        correct_html = '<p><a href="https://google.com" rel="nofollow ugc" target="_blank">https://google.com</a></p>\n'
+        self.assertEqual(result, correct_html)
+
+    def test_empty_markdown_fragment_link_stays_empty(self):
+        """Test that empty links to same-page anchors stay empty"""
+        markdown = '[](#section)'
+        correct_html = '<p><a href="#section-fn-test"></a></p>\n'
+        result = markdown_to_html(markdown, test_env={'fn_string': 'fn-test'})
+        self.assertEqual(result, correct_html)
 
     def test_angle_brackets_in_text(self):
         """Test that angle brackets in plain text are escaped"""
