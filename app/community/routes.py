@@ -823,10 +823,7 @@ def subscribe(actor):
     do_subscribe(actor, current_user.id, admin_preload=request.method == 'POST')
     if request.method == 'POST':
         community = actor_to_community(actor)
-        if request.headers.get('HX-Request'):
-            return _('Joined')
-        else:
-            return render_template('community/_leave_button.html', community=community)
+        return render_template('community/_leave_button.html', community=community)
     else:
         referrer = request.headers.get('Referer', None)
         if referrer is not None and current_app.config['SERVER_NAME'] in referrer:
