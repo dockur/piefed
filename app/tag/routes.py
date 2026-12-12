@@ -229,7 +229,7 @@ def tag_unban(tag):
 @login_required_if_private_instance
 def tag_cloud(type=None, category_id=None):
     TAG_CLOUD_MAX_TAGS = 50  # max tags in a community/topic/feed tag cloud
-    GLOBAL_TAG_CLOUD_MAX_TAGS = 150  # max tags in the global (all communities) tag cloud
+    GLOBAL_TAG_CLOUD_MAX_TAGS = 100  # max tags in the global (all communities) tag cloud
     community = None
     topic = None
     feed = None

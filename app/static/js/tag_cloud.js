@@ -1,7 +1,7 @@
 // Tag Cloud Configuration
 const tagCloudContainer = document.getElementById('tagCloud');
-const maxFontSize = 24;
-const minFontSize = 12;
+const maxFontSize = 18;
+const minFontSize = 10;
 const cloudRadius = 180;
 const minCameraDistance = 80;   // how far you can zoom in
 const maxCameraDistance = 600;  // how far you can zoom out
@@ -50,8 +50,10 @@ let tagData = tags.map((tag, index) => {
     tagEl.textContent = tag.text;
     tagEl.className = 'tag-cloud-item';
 
-    // Calculate font size based on numPosts
-    const fontSizeRatio = (tag.numPosts - minPosts) / (maxPosts - minPosts);
+    // Calculate font size based on numPosts (log scale, so the wide range of
+    // post counts in the global cloud doesn't flatten sizes to the top of the range)
+    const fontSizeRatio = maxPosts === minPosts ? 1
+        : (Math.log1p(tag.numPosts) - Math.log1p(minPosts)) / (Math.log1p(maxPosts) - Math.log1p(minPosts));
     const fontSize = minFontSize + (maxFontSize - minFontSize) * fontSizeRatio;
 
     tagEl.style.position = 'absolute';
