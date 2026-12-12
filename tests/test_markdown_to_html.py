@@ -132,6 +132,11 @@ class TestMarkdownToHtml(unittest.TestCase):
         correct_html = '<blockquote>\n<p>This is a quote</p>\n<details><summary>Summary</summary><div class="spoiler_block symmetric">\n<blockquote>\n<p>This is a <strong>formatted</strong> blockquote in a spoiler in a blockquote.</p>\n</blockquote>\n</div></details>\n<p>Ending the quote.</p>\n</blockquote>\n'
         self.assertEqual(correct_html, result)
 
+        markdown = "> > > first\n> > > paragraph\n> > > \n> > > second\n> > > \n> > > third"
+        result = markdown_to_html(markdown, test_env={'fn_string': 'fn-test'})
+        correct_html = "<blockquote><blockquote><blockquote>\n<p>first\nparagraph</p>\n<p>second</p>\n<p>third</p></blockquote>\n</blockquote>\n<p></p></blockquote>\n"
+        self.assertEqual(correct_html, result)
+
     def test_lists(self):
         """Test unordered and ordered lists"""
         markdown = "* Item 1\n* Item 2\n\n1. First\n2. Second"

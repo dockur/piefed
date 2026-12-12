@@ -903,11 +903,12 @@ def handle_blockquotes(text: str) -> str:
         # Remove one layer of > from the contents since we are directly appending html around it
         strip_leading_angle = re.compile(r'(^[ \t]*>[ \t]?)', re.M)
         contents = strip_leading_angle.sub(r'', contents)
-        output += contents + "</blockquote>\n"
 
         # Recursively handle blockquotes to deal with more layers of quoting
         if re.search(strip_leading_angle, contents):
-            output = handle_blockquotes(output)
+            contents = handle_blockquotes(contents)
+        
+        output += contents + "</blockquote>\n"
 
         return output
 
