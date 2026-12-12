@@ -1,4 +1,4 @@
-from datetime import timezone
+from datetime import timezone, timedelta
 from random import randint
 
 import flask
@@ -11,7 +11,7 @@ from app import db, constants
 from app.constants import POST_STATUS_REVIEWING
 from app.feed.routes import get_all_child_feed_ids
 from app.inoculation import inoculation
-from app.models import Post, Community, Tag, post_tag, Topic, FeedItem, Feed
+from app.models import Post, Community, Tag, post_tag, Topic, FeedItem, Feed, utcnow
 from app.tag import bp
 from app.topic.routes import get_all_child_topic_ids
 from app.utils import render_template, permission_required, user_filters_posts, blocked_or_banned_instances, \
@@ -268,8 +268,17 @@ def tag_cloud(type=None, category_id=None):
 
     # Get tags with post counts
     if global_scope:
+        # the global cloud only shows tags used in posts from the last month
+        one_month_ago = utcnow() - timedelta(days=30)
         tags_query = db.session.query(Tag, Tag.post_count.label('num_posts')). \
-            filter(Tag.banned == False, Tag.post_count > 0)
+            filter(Tag.banned == False, Tag.post_count > 0). \
+            filter(Tag.id.in_(
+                db.session.query(post_tag.c.tag_id). \
+                    join(Post, Post.id == post_tag.c.post_id). \
+                    join(Community, Community.id == Post.community_id). \
+                    filter(Post.deleted == False, Post.posted_at >= one_month_ago,
+                           Community.banned == False, Community.private == False)
+            ))
     else:   # communities can't use tag.post_count because they only contain a subset of all posts
         tags_query = db.session.query(Tag, db.func.count(Post.id).label('num_posts')). \
             filter(Tag.banned == False). \
