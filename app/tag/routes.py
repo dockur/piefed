@@ -228,6 +228,8 @@ def tag_unban(tag):
 @bp.route('/tags/cloud/<type>/<int:category_id>', methods=['GET'])
 @login_required_if_private_instance
 def tag_cloud(type=None, category_id=None):
+    TAG_CLOUD_MAX_TAGS = 50  # max tags in a community/topic/feed tag cloud
+    GLOBAL_TAG_CLOUD_MAX_TAGS = 150  # max tags in the global (all communities) tag cloud
     community = None
     topic = None
     feed = None
@@ -265,20 +267,16 @@ def tag_cloud(type=None, category_id=None):
                 community_ids.append(item.community_id)
 
     # Get tags with post counts
-    tags_query = db.session.query(Tag, db.func.count(Post.id).label('num_posts')). \
-        filter(Tag.banned == False). \
-        join(post_tag, post_tag.c.tag_id == Tag.id). \
-        join(Post, Post.id == post_tag.c.post_id). \
-        filter(Post.deleted == False). \
-        group_by(Tag.id)
-
     if global_scope:
-        # tag cloud of content from all communities
-        tags_query = tags_query. \
-            join(Community, Community.id == Post.community_id). \
-            filter(Community.banned == False, Community.private == False)
-    else:
-        tags_query = tags_query.filter(Post.community_id.in_(community_ids))
+        tags_query = db.session.query(Tag, Tag.post_count.label('num_posts')). \
+            filter(Tag.banned == False, Tag.post_count > 0)
+    else:   # communities can't use tag.post_count because they only contain a subset of all posts
+        tags_query = db.session.query(Tag, db.func.count(Post.id).label('num_posts')). \
+            filter(Tag.banned == False). \
+            join(post_tag, post_tag.c.tag_id == Tag.id). \
+            join(Post, Post.id == post_tag.c.post_id). \
+            filter(Post.community_id.in_(community_ids), Post.deleted == False). \
+            group_by(Tag.id)
 
     tag_list_results = tags_query.paginate(page=page, per_page=50, error_out=False)
     if global_scope:
@@ -292,9 +290,8 @@ def tag_cloud(type=None, category_id=None):
         prev_url = url_for('tag.tag_cloud', type=type, category_id=category_id, view='list',
                            page=tag_list_results.prev_num) if tag_list_results.has_prev and page != 1 else None
 
-
-    # Limit to top 50 tags by usage for performance
-    tag_results = tags_query.order_by(db.desc('num_posts')).limit(50).all()
+    cloud_limit = GLOBAL_TAG_CLOUD_MAX_TAGS if global_scope else TAG_CLOUD_MAX_TAGS
+    tag_results = tags_query.order_by(db.desc('num_posts')).limit(cloud_limit).all()
 
     # Prepare tag data for JavaScript
     tags_data = []

@@ -9,6 +9,11 @@ const maxPosts = Math.max(...tags.map(tag => tag.numPosts));
 const minPosts = Math.min(...tags.map(tag => tag.numPosts));
 
 // Calculate semantic distances between tags
+// Highest co-occurrence value in the current data, computed dynamically so the
+// scaling adapts to both community-scoped and global tag clouds
+const maxCooccurrence = Math.max(1, ...Object.values(tagRelationships).flatMap(Object.values));
+const logMaxCooccurrence = Math.log1p(maxCooccurrence);
+
 function getTagDistance(tag1Id, tag2Id) {
     const relationships1 = tagRelationships[tag1Id] || {};
     const relationships2 = tagRelationships[tag2Id] || {};
@@ -21,7 +26,6 @@ function getTagDistance(tag1Id, tag2Id) {
 
     // Convert co-occurrence to distance (inverse relationship)
     // High co-occurrence = small distance, low co-occurrence = large distance
-    const maxCooccurrence = 52; // Highest value in our data
     const minDistance = 30;
     const maxDistance = 200;
 
@@ -29,8 +33,9 @@ function getTagDistance(tag1Id, tag2Id) {
         return maxDistance;
     }
 
-    // Inverse exponential scaling for more dramatic clustering
-    const normalizedCooccurrence = cooccurrence / maxCooccurrence;
+    // Log scaling keeps the wide dynamic range of global co-occurrence counts
+    // from flattening every mid-range pair to max distance
+    const normalizedCooccurrence = Math.log1p(cooccurrence) / logMaxCooccurrence;
     return minDistance + (maxDistance - minDistance) * Math.pow(1 - normalizedCooccurrence, 2);
 }
 

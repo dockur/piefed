@@ -235,6 +235,7 @@ def update_hashtag_counts():
             SET post_count = (
                 SELECT COUNT(post_tag.post_id)
                 FROM post_tag 
+                JOIN "post" ON "post".id = post_tag.post_id AND "post".deleted = false
                 WHERE post_tag.tag_id = tag.id
             )
         '''))
