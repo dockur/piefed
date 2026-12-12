@@ -20,13 +20,16 @@
                     <a href="/tags" class="btn {{ 'btn-primary' if request.path == '/tags' else 'btn-outline-secondary' }}">
                         {{ _('Tags') }}
                     </a>
+                    <a href="/tags/cloud" class="btn {{ 'btn-primary' if request.path == '/tags/cloud' else 'btn-outline-secondary' }}">
+                        {{ _('Tag cloud') }}
+                    </a>
                     <a href="/tags/banned" class="btn {{ 'btn-primary' if request.path == '/tags/banned' else 'btn-outline-secondary' }}">
                         {{ _('Banned tags') }}
                     </a>
                 </div>
             </div>
             <div class="col-auto">
-                <form method="get"><input type="search" name="search" value="{{ search }}" placeholder="{{ _('Search') }}" autofocus></form>
+                <form method="get"><input type="search" class="form-control" name="search" value="{{ search }}" placeholder="{{ _('Search') }}" autofocus></form>
             </div>
         </div>
         {% endif %}
