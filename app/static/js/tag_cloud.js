@@ -1,10 +1,10 @@
 // Tag Cloud Configuration
 const tagCloudContainer = document.getElementById('tagCloud');
 const maxFontSize = 18;
-const minFontSize = 10;
+const minFontSize = 7;
 const cloudRadius = 180;
-const minCameraDistance = 80;   // how far you can zoom in
-const maxCameraDistance = 600;  // how far you can zoom out
+const minCameraDistance = 20;   // how far you can zoom in
+const maxCameraDistance = 500;  // how far you can zoom out
 const maxScale = 4;             // cap on perspective magnification of near tags
 
 // Calculate max/min posts for font scaling
