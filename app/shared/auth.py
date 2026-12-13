@@ -103,7 +103,7 @@ def log_user_in(input, src):
     if src == SRC_WEB:
         next_page = request.args.get('next')
         if not next_page or urlsplit(next_page).netloc != '':
-            if len(user.communities()) == 0:
+            if not user.finished_onboarding:
                 next_page = url_for('auth.filter_selection')
             else:
                 next_page = url_for('main.index')

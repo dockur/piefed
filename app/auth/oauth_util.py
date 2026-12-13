@@ -183,7 +183,7 @@ def finalize_user_login(user, token, ip, country):
     db.session.commit()
 
     login_user(user, remember=True)
-    return redirect(url_for('main.index'))
+    return redirect(url_for('main.index' if user.finished_onboarding else 'auth.filter_selection'))
 
 
 def find_new_username(email: str) -> str:
