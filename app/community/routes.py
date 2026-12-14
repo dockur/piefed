@@ -1192,6 +1192,8 @@ def add_post(actor, type=None):
             form.nsfl.data = source_post.nsfl
             form.ai_generated.data = source_post.ai_generated
             form.language_id.data = source_post.language_id
+            form.scheduled_for.data = source_post.scheduled_for
+            form.timezone.data = source_post.timezone if source_post.timezone else current_user.timezone
             if post_type == POST_TYPE_LINK:
                 form.link_url.data = source_post.url
             elif post_type == POST_TYPE_VIDEO:
