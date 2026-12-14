@@ -275,7 +275,7 @@ def show_post(post_id: int, sort, low_bandwidth, autoplay):
         if current_user.is_authenticated:
             user = current_user
             if current_user.hide_read_posts:
-                main_post_id = [post.id] + post.cross_posts if post.cross_posts is not None else []
+                main_post_id = [post.id] + post.cross_posts if post.cross_posts is not None else [post.id]
                 mark_post_read(main_post_id, True, current_user.id)
         else:
             user = None

@@ -3800,7 +3800,7 @@ def get_deduped_post_ids(result_id: str, community_ids: List[int], sort: str, ha
         if current_user.hide_nsfw == 1:
             post_id_where.append('p.nsfw is false ')
         if current_user.hide_read_posts:
-            post_id_where.append('p.id NOT IN (SELECT read_post_id FROM "read_posts" WHERE user_id = :user_id) ')
+            post_id_where.append('NOT EXISTS (SELECT 1 FROM "read_posts" rp WHERE rp.user_id = :user_id AND rp.read_post_id = p.id) ')
         if current_user.hide_gen_ai == 1:
             post_id_where.append('p.ai_generated is false ')
         post_id_where.append('p.id NOT IN (SELECT hidden_post_id FROM "hidden_posts" WHERE user_id = :user_id) ')
@@ -3958,10 +3958,11 @@ def get_instance_stickies(community_ids: List[int], sort: str):
         hidden_post_ids = db.session.execute(text('SELECT hidden_post_id FROM "hidden_posts" WHERE user_id = :user_id'),
                                              {"user_id": current_user.id}).all()
         hidden_post_ids = [post_id[0] for post_id in hidden_post_ids]
-        if current_user.hide_read_posts:
-            read_post_ids = db.session.execute(text('SELECT read_post_id FROM "read_posts" WHERE user_id = :user_id'),
-                                               {"user_id": current_user.id}).all()
-            read_post_ids = [read_post_id[0] for read_post_id in read_post_ids]
+        if current_user.hide_read_posts and posts:
+            sticky_post_ids = tuple(post.id for post in posts)
+            read_post_ids = db.session.execute(
+                text('SELECT read_post_id FROM "read_posts" WHERE user_id = :user_id AND read_post_id IN :post_ids'),
+                {"user_id": current_user.id, "post_ids": sticky_post_ids}).scalars().all()
         else:
             read_post_ids = []
 

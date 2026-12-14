@@ -104,7 +104,6 @@ def get_post_list(auth, data, user_id=None, search_type='Posts') -> dict:
         read_language_ids = []
 
     content_filters = {}
-    u_rp_ids = []
 
     # Post.user_id.not_in(blocked_person_ids)               # exclude posts by blocked users
     # Post.community_id.not_in(blocked_community_ids)       # exclude posts in blocked communities
@@ -362,8 +361,6 @@ def get_post_list(auth, data, user_id=None, search_type='Posts') -> dict:
             post_query_criteria.append('post_id IN :bookmarked_post_ids')
             post_query_parameters['bookmarked_post_ids'] = bookmarked_post_ids
         else:
-            u_rp_ids = tuple(db.session.execute(text('SELECT read_post_id FROM "read_posts" WHERE user_id = :user_id'),
-                                          {"user_id": user_id}).scalars())
             if user.ignore_bots == 1:
                 posts = posts.filter(Post.from_bot == False)
                 post_query_criteria.append('from_bot = false')
@@ -401,10 +398,10 @@ def get_post_list(auth, data, user_id=None, search_type='Posts') -> dict:
                         )
                     )
                 )
-                # SQL query building for hide_read_posts
-                if len(u_rp_ids) > 0:
-                    post_query_criteria.append('p.id NOT IN :read_post_ids')
-                    post_query_parameters['read_post_ids'] = tuple(u_rp_ids)
+                # SQL query building for hide_read_posts: anti-join in SQL instead of
+                # materializing all of the user's read_post_ids into a NOT IN list
+                post_query_criteria.append('NOT EXISTS (SELECT 1 FROM "read_posts" rp WHERE rp.user_id = :user_id AND rp.read_post_id = p.id)')
+                post_query_parameters['user_id'] = user_id
 
             # exclude hidden posts
             if not query:
@@ -582,8 +579,6 @@ def get_post_list(auth, data, user_id=None, search_type='Posts') -> dict:
         if post_subscriptions is None:
             post_subscriptions = []
 
-        read_post_set = set(u_rp_ids)  # lookups ("in") on a set is O(1), tuples/lists are O(n). read_posts can be very large so this makes a difference.
-
         communities_moderating = moderating_communities_ids_all_users()
         communities_joined = joined_or_modding_communities(user.id)
 
@@ -606,6 +601,9 @@ def get_post_list(auth, data, user_id=None, search_type='Posts') -> dict:
         user_votes = get_post_votes_for_posts(user_id, post_ids)
         unread_counts = get_post_unread_counts(user_id, post_ids)
         interacted_at = get_post_interacted_at(user_id, post_ids)
+        # read status for just this page of posts; keys are read_post_ids, so this doubles as read_post_set.
+        # lookups ("in") on a set are O(1), and read_posts can be very large per user, so never load it whole.
+        read_post_set = set(interacted_at.keys())
     else:
         bookmarked_posts = []
         banned_from = {}
@@ -957,7 +955,6 @@ def get_post_list2(auth, data, user_id=None, search_type='Posts') -> dict:
             criteria.append('p.indexable = TRUE')
 
     # User-specific filters
-    u_rp_ids = []
     if user_id:
         if liked_only:
             segregate_instance_stickies = False
@@ -979,8 +976,6 @@ def get_post_list2(auth, data, user_id=None, search_type='Posts') -> dict:
             else:
                 criteria.append('FALSE')
         else:
-            u_rp_ids = list(db.session.execute(
-                text('SELECT read_post_id FROM "read_posts" WHERE user_id = :uid'), {'uid': user_id}).scalars())
             if user.ignore_bots == 1:
                 criteria.append('p.from_bot = FALSE')
             if user.ignore_reposters == 1:
@@ -996,9 +991,9 @@ def get_post_list2(auth, data, user_id=None, search_type='Posts') -> dict:
                     criteria.append('p.nsfw = TRUE')
             if user.hide_gen_ai == 1:
                 criteria.append('p.ai_generated = FALSE')
-            if user.hide_read_posts and not query and u_rp_ids:
-                criteria.append('p.id NOT IN :read_post_ids')
-                params['read_post_ids'] = tuple(u_rp_ids)
+            if user.hide_read_posts and not query:
+                criteria.append('NOT EXISTS (SELECT 1 FROM "read_posts" rp WHERE rp.user_id = :read_user_id AND rp.read_post_id = p.id)')
+                params['read_user_id'] = user_id
             # Exclude hidden posts
             if not query:
                 hidden_ids = list(db.session.execute(
@@ -1265,12 +1260,11 @@ def get_post_list2(auth, data, user_id=None, search_type='Posts') -> dict:
         post_subscriptions = set(db.session.execute(
             text('SELECT entity_id FROM "notification_subscription" WHERE type = :type AND user_id = :uid'),
             {'type': NOTIF_POST, 'uid': user_id}).scalars())
-        read_post_set = set(u_rp_ids)
         communities_moderating = moderating_communities_ids_all_users()
         communities_joined = set(joined_or_modding_communities(user_id))
         user_votes = get_post_votes_for_posts(user_id, post_ids)
         unread_counts = get_post_unread_counts(user_id, post_ids)
-        # interacted_at_map = get_post_interacted_at(user_id, post_ids)
+        read_post_set = set(get_post_interacted_at(user_id, post_ids).keys())
     else:
         banned_from = {}
         bookmarked_posts = set()
