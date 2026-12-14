@@ -36,6 +36,10 @@
 class MediaLibrary {
     static activeInstance = null;
 
+    // Keep track of which image upload buttons already have a handler attached
+    // Weak so that they can be garbage collected after being removed from the DOM
+    static uploadButtons = new WeakSet();
+
     constructor(options) {
         this.dialog = document.getElementById(options.dialogId);
         this.triggerLink = document.getElementById(options.triggerLinkId);
@@ -146,24 +150,33 @@ class MediaLibrary {
     }
 
     setupUploadHandlers() {
-        if (!this.uploadButton) return;
+        // If there isn't an upload button, or if this button was already given a handler, don't do anything
+        if (!this.uploadButton || MediaLibrary.uploadButtons.has(this.uploadButton)) return;
 
+        // Add this button to the WeakSet to prevent future duplication of handlers
+        MediaLibrary.uploadButtons.add(this.uploadButton);
+        
+        // Add the listener for this button
         this.uploadButton.addEventListener('click', () => {
-            const file = this.uploadInput.files[0];
+            // Get the currently active instance that was clicked and is doing the uploading, return if we can't get it
+            const uploader = MediaLibrary.activeInstance;
+            if (!uploader) return;
+
+            const file = uploader.uploadInput.files[0];
             if (!file) {
-                this.uploadStatus.innerHTML = `<p class="text-warning small">${this.translations.selectFile}</p>`;
+                uploader.uploadStatus.innerHTML = `<p class="text-warning small">${uploader.translations.selectFile}</p>`;
                 return;
             }
 
             // Validate file type
             if (!file.type.startsWith('image/')) {
-                this.uploadStatus.innerHTML = `<p class="text-danger small">${this.translations.selectImage}</p>`;
+                uploader.uploadStatus.innerHTML = `<p class="text-danger small">${uploader.translations.selectImage}</p>`;
                 return;
             }
 
             // Show uploading status
-            this.uploadStatus.innerHTML = `<p class="text-info small">${this.translations.uploading}</p>`;
-            this.uploadButton.disabled = true;
+            uploader.uploadStatus.innerHTML = `<p class="text-info small">${uploader.translations.uploading}</p>`;
+            uploader.uploadButton.disabled = true;
 
             // Create FormData and upload
             const formData = new FormData();
@@ -180,24 +193,24 @@ class MediaLibrary {
                 return response.json();
             })
             .then(data => {
-                this.uploadStatus.innerHTML = `<p class="text-success small">${this.translations.uploadSuccess}</p>`;
-                this.uploadInput.value = '';
-                this.uploadButton.disabled = false;
+                uploader.uploadStatus.innerHTML = `<p class="text-success small">${uploader.translations.uploadSuccess}</p>`;
+                uploader.uploadInput.value = '';
+                uploader.uploadButton.disabled = false;
 
                 // Reload the image grid after a short delay to allow R2 to propagate
                 setTimeout(() => {
-                    this.loadImageThumbnails();
+                    uploader.loadImageThumbnails();
                 }, 1000);
 
                 // Clear upload status after 3 seconds
                 setTimeout(() => {
-                    this.uploadStatus.innerHTML = '';
+                    uploader.uploadStatus.innerHTML = '';
                 }, 3000);
             })
             .catch(error => {
                 console.error('Upload error:', error);
-                this.uploadStatus.innerHTML = `<p class="text-danger small">${this.translations.uploadError}</p>`;
-                this.uploadButton.disabled = false;
+                uploader.uploadStatus.innerHTML = `<p class="text-danger small">${uploader.translations.uploadError}</p>`;
+                uploader.uploadButton.disabled = false;
             });
         });
     }
