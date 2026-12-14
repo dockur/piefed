@@ -333,10 +333,10 @@ def get_post_list(auth, data, user_id=None, search_type='Posts') -> dict:
 
     if query:
         segregate_instance_stickies = False
+        use_faster_query = False
         if search_type == 'Url':
             posts = posts.filter(Post.url.ilike(f"%{query}%"))
         else:
-            use_faster_query = False
             posts = posts.search(query, sort=sort == 'Relevance').filter(Post.indexable == True)
 
     if user_id:
