@@ -2074,7 +2074,12 @@ def admin_reports():
 def newsletter():
     form = SendNewsletterForm()
     if form.validate_on_submit():
-        send_newsletter(form)
+        send_newsletter(form.to.data, form.subject.data, form.body.data, form.test.data, current_user.id)
+        if form.test.data:
+            # keep the entered values so the admin can tweak and resend the test
+            flash(_('Test newsletter sent'))
+            return render_template("admin/newsletter.html", form=form, title=_('Send newsletter'),
+                                   roles_with=roles_with('change instance settings'))
         flash(_('Newsletter sent'))
         return redirect(url_for('admin.newsletter'))
 

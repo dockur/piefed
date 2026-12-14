@@ -3,10 +3,9 @@ from typing import List, Tuple
 
 import boto3
 import httpx
-from flask import g, current_app, flash, render_template
+from flask import current_app, render_template
 from flask_babel import _
-from flask_login import current_user
-from sqlalchemy import text, desc
+from sqlalchemy import text, desc, func
 
 from app import db, celery
 from app.activitypub.signature import default_context, send_post_request
@@ -16,7 +15,7 @@ from app.constants import POST_TYPE_IMAGE
 from app.email import send_email
 from app.models import User, Community, Instance, CommunityMember, Post, Topic, Site
 from app.utils import gibberish, topic_tree, get_request, store_files_in_s3, ensure_directory_exists, guess_mime_type, \
-    get_task_session, patch_db_session, sql_file
+    get_task_session, patch_db_session, sql_file, markdown_to_html, markdown_to_text
 
 
 def unsubscribe_from_everything_then_delete(user_id):
@@ -89,35 +88,69 @@ def unsubscribe_from_community(community, user):
     send_post_request(community.ap_inbox_url, undo, user.private_key, user.public_url() + '#main-key')
 
 
-def send_newsletter(form):
-    recipients = User.query.filter(User.newsletter == True, User.ap_id == None, User.verified.is_(True),
-                                   User.banned.is_(False), User.deleted.is_(False)).\
-        order_by(desc(User.id)).limit(40000)
+def send_newsletter(to, subject, body, test, sender_id):
+    if current_app.debug:
+        send_newsletter_task(to, subject, body, test, sender_id)
+    else:
+        send_newsletter_task.delay(to, subject, body, test, sender_id)
 
-    from app.email import send_email
 
-    if recipients.count() == 0:
-        flash(_('No recipients'), 'error')
+@celery.task
+def send_newsletter_task(to, subject, body, test, sender_id):
+    with current_app.app_context():
+        session = get_task_session()
+        try:
+            with patch_db_session(session):
+                to_names = [line.strip() for line in (to or '').splitlines() if line.strip()]
 
-    for recipient in recipients:
-        body_text = render_template('email/newsletter.txt',
-                                    recipient=recipient if not form.test.data else current_user,
-                                    content=form.body_text.data)
-        body_html = render_template('email/newsletter.html',
-                                    recipient=recipient if not form.test.data else current_user,
-                                    content=form.body_html.data,
-                                    domain=current_app.config['SERVER_NAME'])
-        if form.test.data:
-            to = current_user.email
-        else:
-            to = recipient.email
+                if to_names:
+                    recipients = session.query(User).filter(User.ap_id == None,
+                                                   func.lower(User.user_name).in_(
+                                                       [name.lower() for name in to_names])).all()
+                    found_names = {user.user_name.lower() for user in recipients}
+                    for name in to_names:
+                        if name.lower() not in found_names:
+                            current_app.logger.warning('Newsletter: no local user named %s', name)
+                else:
+                    recipients = session.query(User).filter(User.newsletter == True, User.ap_id == None,
+                                                            User.verified.is_(True),
+                                                            User.banned.is_(False), User.deleted.is_(False)).\
+                        order_by(desc(User.id)).limit(40000).all()
 
-        send_email(subject=form.subject.data, sender=f'{g.site.name} <{current_app.config["MAIL_FROM"]}>',
-                   recipients=[to],
-                   text_body=body_text, html_body=body_html)
+                if len(recipients) == 0:
+                    current_app.logger.warning('Newsletter: no recipients')
+                    return
 
-        if form.test.data:
-            break
+                sender = session.query(User).get(sender_id)
+                site = session.query(Site).get(1)  # can't use g.site because this can run in a celery worker
+
+                content_html = markdown_to_html(body)
+                content_text = markdown_to_text(body)
+
+                for recipient in recipients:
+                    template_recipient = recipient if not test else sender
+                    body_text = render_template('email/newsletter.txt',
+                                                recipient=template_recipient, site=site,
+                                                content=content_text)
+                    body_html = render_template('email/newsletter.html',
+                                                recipient=template_recipient,
+                                                content=content_html, site=site,
+                                                domain=current_app.config['SERVER_NAME'])
+                    if test:
+                        email_to = sender.email
+                    else:
+                        email_to = recipient.email
+
+                    send_email(subject=subject, sender=f'{site.name} <{current_app.config["MAIL_FROM"]}>',
+                               recipients=[email_to],
+                               text_body=body_text, html_body=body_html)
+
+                    if test:
+                        break
+        except Exception:
+            current_app.logger.exception('send_newsletter_task failed')
+        finally:
+            session.close()
 
 
 def topics_for_form(current_topic: int) -> List[Tuple[int, str]]:
