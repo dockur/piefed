@@ -26,7 +26,7 @@
  - Any OS that runs Python 3.10+
  - 2 CPU cores
  - 4 GB of RAM
- - 40 GB of storage (eventually)
+ - 40 GB of storage ([eventually](https://join.piefed.social/2026/10/11/reducing-piefed-storage-usage/))
 
 If your server will be used by more than 10 people, double the CPU and RAM.
 
