@@ -34,6 +34,11 @@
 
                             </p>
                             {% endif -%}
+                            {% if oidc_oauth -%}
+                            <p align="center">{{ _('OR') }}<br><br>
+                                <a href="/auth/oidc_login" class="btn btn-outline-primary">{{ _('Log in with %(oidc_name)s', oidc_name=oidc_name) }}</a>
+                            </p>
+                            {% endif -%}
                             <p align="center">{{ _('or use a username and password:') }}</p>
                             <form method="post">
                                 {{ form.csrf_token() }}

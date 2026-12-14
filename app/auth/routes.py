@@ -10,7 +10,8 @@ from app import db, limiter, oauth
 from app.auth import bp
 from app.auth.forms import LoginForm, RegisterByMastodonForm, RegistrationForm, ResetPasswordForm, \
     ResetPasswordRequestForm, ResendEmailForm, TotpLoginForm
-from app.auth.oauth_util import handle_oauth_authorize, finalize_user_login, initialize_new_user
+from app.auth.oauth_util import handle_oauth_authorize, finalize_user_login, initialize_new_user, \
+    get_oidc_token_and_user_info, process_oauth_user_info
 from app.auth.util import (
     handle_abandoned_open_instance,
     notify_admins_of_registration,
@@ -422,4 +423,64 @@ def discord_connect_callback():
         return redirect(url_for('user.connect_oauth'))
     except Exception as e:
         flash(_('Failed to connect Discord account: %(error)s', error=str(e)), 'error')
+        return redirect(url_for('user.connect_oauth'))
+
+
+@bp.route("/oidc_login")
+def oidc_login():
+    # If user is already logged in, redirect to connect route
+    if current_user.is_authenticated:
+        return redirect(url_for('auth.oidc_connect'))
+    return oauth.oidc.authorize_redirect(redirect_uri=url_for('auth.oidc_authorize', _external=True))
+
+
+@bp.route("/oidc_connect")
+@login_required
+def oidc_connect():
+    return oauth.oidc.authorize_redirect(redirect_uri=url_for('auth.oidc_connect_callback', _external=True))
+
+
+@bp.route("/oidc_authorize")
+def oidc_authorize():
+    token, user_info = get_oidc_token_and_user_info()
+    if not token or not user_info:
+        flash(_('Login failed due to a problem with the OIDC server.'), 'error')
+        return redirect(url_for('auth.login'))
+    if not user_info.get('email'):
+        flash(_('Login failed: the OIDC provider did not return an email address.'), 'error')
+        return redirect(url_for('auth.login'))
+    if not user_info.get('username'):
+        user_info['username'] = user_info.get('preferred_username') or user_info.get('nickname') \
+            or user_info.get('name') or ''
+    return process_oauth_user_info('oidc', 'oidc_id', token, user_info)
+
+
+@bp.route("/oidc_connect_callback")
+@login_required
+def oidc_connect_callback():
+    try:
+        token = oauth.oidc.authorize_access_token()
+        user_info = token.get('userinfo')
+        if not user_info:
+            metadata = oauth.oidc.load_server_metadata()
+            resp = oauth.oidc.get(metadata['userinfo_endpoint'], token=token)
+            user_info = resp.json()
+        sub = user_info.get('sub')
+        if not sub:
+            raise ValueError('OIDC provider did not return a sub claim')
+
+        # Check if this OIDC subject is already connected to another account
+        existing_user = User.query.filter_by(oidc_id=sub).first()
+        if existing_user and existing_user.id != current_user.id:
+            flash(_('This account is already connected to another user.'), 'error')
+            return redirect(url_for('user.connect_oauth'))
+
+        # Connect the OIDC subject to the current user
+        current_user.oidc_id = sub
+        db.session.commit()
+
+        flash(_('Your account has been connected successfully.'), 'success')
+        return redirect(url_for('user.connect_oauth'))
+    except Exception as e:
+        flash(_('Failed to connect OIDC account: %(error)s', error=str(e)), 'error')
         return redirect(url_for('user.connect_oauth'))

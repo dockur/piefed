@@ -364,7 +364,9 @@ def render_registration_form(form):
                            instance_chooser_enabled=get_setting('enable_instance_chooser', False),
                            #google_oauth=current_app.config["GOOGLE_OAUTH_CLIENT_ID"],
                            mastodon_oauth=current_app.config["MASTODON_OAUTH_CLIENT_ID"],
-                           discord_oauth=current_app.config["DISCORD_OAUTH_CLIENT_ID"])
+                           discord_oauth=current_app.config["DISCORD_OAUTH_CLIENT_ID"],
+                           oidc_oauth=current_app.config["OIDC_CLIENT_ID"],
+                           oidc_name=current_app.config["OIDC_NAME"])
 
 
 def redirect_next_page():
@@ -552,4 +554,6 @@ def render_login_form(form):
     return render_template("auth/login.html", title=_("Login"), form=form,
                            google_oauth=current_app.config["GOOGLE_OAUTH_CLIENT_ID"],
                            mastodon_oauth=current_app.config["MASTODON_OAUTH_CLIENT_ID"],
-                           discord_oauth=current_app.config["DISCORD_OAUTH_CLIENT_ID"])
+                           discord_oauth=current_app.config["DISCORD_OAUTH_CLIENT_ID"],
+                           oidc_oauth=current_app.config["OIDC_CLIENT_ID"],
+                           oidc_name=current_app.config["OIDC_NAME"])

@@ -96,6 +96,39 @@
                             </div>
                         {% endif %}
 
+                        <!-- OIDC -->
+                        {% if oauth_providers.oidc %}
+                            <div>
+                                <div class="card h-100">
+                                    <h3 class="card-header d-flex align-items-center justify-content-center gap-2">
+                                        {{ oidc_name }}
+                                    </h3>
+                                    <div class="card-body d-flex flex-column w-100">
+                                        {% if oauth_connections.oidc %}
+                                            <p class="text-success">
+                                                <i class="fas fa-check-circle"></i> {{ _('Connected') }}
+                                            </p>
+                                            <form method="post" class="mt-auto">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <input type="hidden" name="disconnect_provider" value="oidc">
+                                                <button type="submit" class="btn btn-outline-danger w-100">
+                                                    {{ _('Disconnect') }}
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <p class="text-muted">
+                                                <i class="fas fa-times-circle"></i> {{ _('Not connected') }}
+                                            </p>
+                                            <a href="{{ url_for('auth.oidc_login') }}"
+                                               class="btn btn-primary mt-auto">
+                                                {{ _('Connect') }} {{ oidc_name }}
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+
                         <!-- Discord -->
                         {% if oauth_providers.discord %}
                             <div>

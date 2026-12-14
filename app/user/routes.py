@@ -789,13 +789,15 @@ def connect_oauth():
     oauth_connections = {
         'google': user.google_oauth_id is not None,
         'discord': user.discord_oauth_id is not None,
-        'mastodon': user.mastodon_oauth_id is not None
+        'mastodon': user.mastodon_oauth_id is not None,
+        'oidc': user.oidc_id is not None
     }
 
     oauth_providers = {
         'google': current_app.config["GOOGLE_OAUTH_CLIENT_ID"] != '',
         'mastodon': current_app.config["MASTODON_OAUTH_CLIENT_ID"] != '',
-        'discord': current_app.config["DISCORD_OAUTH_CLIENT_ID"] != ''
+        'discord': current_app.config["DISCORD_OAUTH_CLIENT_ID"] != '',
+        'oidc': current_app.config["OIDC_CLIENT_ID"] != ''
     }
 
     # Handle disconnect requests
@@ -808,6 +810,8 @@ def connect_oauth():
                 user.discord_oauth_id = None
             elif provider == 'mastodon':
                 user.mastodon_oauth_id = None
+            elif provider == 'oidc':
+                user.oidc_id = None
 
             db.session.commit()
             flash(_('Your %(provider)s account has been disconnected.', provider=provider.capitalize()), 'success')
@@ -815,7 +819,8 @@ def connect_oauth():
 
     return render_template('user/connect_oauth.html', title=_('Connect OAuth'), user=user,
                            oauth_providers=oauth_providers,
-                           oauth_connections=oauth_connections)
+                           oauth_connections=oauth_connections,
+                           oidc_name=current_app.config["OIDC_NAME"])
 
 
 @bp.route('/user/settings/import_export', methods=['GET', 'POST'])

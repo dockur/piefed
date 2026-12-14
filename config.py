@@ -111,6 +111,14 @@ class Config(object):
     DISCORD_OAUTH_CLIENT_ID = os.environ.get('DISCORD_OAUTH_CLIENT_ID') or ""
     DISCORD_OAUTH_SECRET = os.environ.get('DISCORD_OAUTH_SECRET') or ""
 
+    # Generic OIDC provider (e.g. Authentik, Keycloak, Authelia). Leave OIDC_CLIENT_ID empty to disable.
+    OIDC_CLIENT_ID = os.environ.get('OIDC_CLIENT_ID') or ""
+    OIDC_CLIENT_SECRET = os.environ.get('OIDC_CLIENT_SECRET') or ""
+    # Discovery document URL, e.g. https://sso.example.com/application/o/piefed/.well-known/openid-configuration
+    OIDC_SERVER_METADATA_URL = os.environ.get('OIDC_SERVER_METADATA_URL') or ""
+    # Display name shown on the login button, e.g. "Log in with Authentik"
+    OIDC_NAME = os.environ.get('OIDC_NAME') or "OpenID"
+
     # enable the aplha api
     ENABLE_ALPHA_API = os.environ.get('ENABLE_ALPHA_API') or False
     SKIP_RATE_LIMIT_IPS = [ip.strip() for ip in os.environ.get('SKIP_RATE_LIMIT_IPS', '').split(',') if ip.strip()] or ['127.0.0.1']

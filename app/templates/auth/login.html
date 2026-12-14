@@ -52,6 +52,12 @@
 
                     </p>
                     {% endif -%}
+                    {% if oidc_oauth -%}
+                    <hr />
+                    <p align="center">
+                        <a href="/auth/oidc_login" class="btn btn-outline-primary">{{ _('Log in with %(oidc_name)s', oidc_name=oidc_name) }}</a>
+                    </p>
+                    {% endif -%}
                     <hr />
                     <p>{{ _('New User?') }} <a href="{{ url_for('auth.register') }}">{{ _('Register new account') }}</a></p>
                     <p class="mb-0">

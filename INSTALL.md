@@ -665,6 +665,19 @@ The values for them are found by registering your instance with Google as 'an ap
 to begin. Create a new project, enable the People API, go to APIs & Services > Credentials and create a new OAuth client ID.
 Under "Authorized Redirect URIs", use `https://yourdomain.tld/auth/google_authorize`.
 
+#### Log in with an OIDC provider (Authentik, Keycloak, Authelia, ...)
+
+You need to set these environment variables:
+
+ - OIDC_CLIENT_ID
+ - OIDC_CLIENT_SECRET
+ - OIDC_SERVER_METADATA_URL - the provider's discovery document, e.g. `https://sso.example.com/application/o/piefed/.well-known/openid-configuration`
+ - OIDC_NAME (optional) - display name for the login button, defaults to 'SSO'
+
+Register an OIDC client at your provider with the scopes `openid email profile` and the redirect URI
+`https://yourdomain.tld/auth/oidc_authorize` (plus `https://yourdomain.tld/auth/oidc_connect_callback` if you want
+logged-in users to be able to connect their account from the "Connect OAuth" settings page).
+
 #### Log in with LDAP
 
 PieFed can connect to a LDAP server and use it in two different ways (you can enable one of the two, or both):

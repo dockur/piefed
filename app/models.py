@@ -1094,6 +1094,7 @@ class User(UserMixin, db.Model):
     additional_css = db.Column(db.Text)
     mastodon_oauth_id = db.Column(db.String(64), unique=True, index=True)
     discord_oauth_id = db.Column(db.String(64), unique=True, index=True)
+    oidc_id = db.Column(db.String(255), unique=True, index=True)  # OIDC 'sub' claim, up to 255 chars per spec
     password_updated_at = db.Column(db.DateTime, default=utcnow)
     code_style = db.Column(db.String(25), default='fruity')
     admin_note = db.Column(db.Text)

@@ -137,11 +137,39 @@ def can_user_register():
     return True
 
 
+def get_oidc_token_and_user_info():
+    """
+    Retrieve the OIDC token and user claims. Claims come from the validated
+    ID token (parsed by authlib when the 'openid' scope is used), falling back
+    to the provider's userinfo endpoint.
+    """
+    try:
+        token = oauth.oidc.authorize_access_token()
+        user_info = token.get('userinfo')
+        if not user_info:
+            metadata = oauth.oidc.load_server_metadata()
+            resp = oauth.oidc.get(metadata['userinfo_endpoint'], token=token)
+            user_info = resp.json()
+        if user_info and user_info.get('sub'):
+            user_info['id'] = user_info['sub']
+            return token, user_info
+        return None, None
+    except Exception:
+        return None, None
+
+
 def handle_oauth_authorize(provider, user_info_endpoint, oauth_id_key, form_class=None):
     """
     Generalized handler for OAuth authorize routes.
     """
     token, user_info = get_token_and_user_info(provider, user_info_endpoint)
+    return process_oauth_user_info(provider, oauth_id_key, token, user_info, form_class)
+
+
+def process_oauth_user_info(provider, oauth_id_key, token, user_info, form_class=None):
+    """
+    Shared logic once a provider has returned a token and user info.
+    """
     if not token or not user_info:
         flash(_('Login failed due to a problem with the OAuth server.'), 'error')
         return redirect(url_for('auth.login'))

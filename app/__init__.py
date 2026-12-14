@@ -238,6 +238,15 @@ def create_app(config_class=Config):
             client_kwargs={"scope": "identify email"}
         )
 
+    if app.config["OIDC_CLIENT_ID"]:
+        oauth.register(
+            name="oidc",
+            client_id=app.config["OIDC_CLIENT_ID"],
+            client_secret=app.config["OIDC_CLIENT_SECRET"],
+            server_metadata_url=app.config["OIDC_SERVER_METADATA_URL"],
+            client_kwargs={"scope": "openid email profile"}
+        )
+
     from app.main import bp as main_bp
     app.register_blueprint(main_bp)
 
