@@ -2936,6 +2936,11 @@ class PostReply(db.Model):
             postgresql_where=db.text('deleted = false')
         ),
         db.Index(
+            'ix_post_reply_instance_id_not_deleted',
+            'instance_id',
+            postgresql_where=db.text('deleted = false')
+        ),
+        db.Index(
             'idx_post_reply_fts',
             'search_vector',
             postgresql_using='gin'
