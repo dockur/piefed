@@ -140,6 +140,8 @@ class Site(DefaultSchema):
     captcha_enabled = fields.Boolean(required=True)
     application_question = fields.String(metadata={"format": "markdown"})
     require_email_verification = fields.Boolean(required=True)
+    new_account_posts_need_approval = fields.Boolean()
+    allow_local_image_posts = fields.Boolean()
 
 
 class Community(DefaultSchema):
@@ -278,6 +280,8 @@ class GetSiteInstanceChooserResponse(DefaultSchema):
     defederation = fields.List(fields.String(), required=True)
     trusts = fields.List(fields.String(), required=True)
     registration_mode = fields.String(required=True)
+    new_account_posts_need_approval = fields.Boolean(required=True)
+    allow_local_image_posts = fields.Boolean(required=True)
     software = fields.String(required=True)
     monthsmonitored = fields.Integer(required=True)
 
@@ -300,6 +304,8 @@ class GetSiteInstanceChooserSearchResponseItem(DefaultSchema):
     defederation = fields.List(fields.String(), required=True)
     trusts = fields.List(fields.String(), required=True)
     registration_mode = fields.String(required=True)
+    new_account_posts_need_approval = fields.Boolean(required=False)
+    allow_local_image_posts = fields.Boolean(required=False)
     language = fields.String(required=True)
     monthsmonitored = fields.Integer(required=False)
 

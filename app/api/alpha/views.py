@@ -1387,6 +1387,9 @@ def site_view(user) -> dict:
 
     site_response["require_email_verification"] = get_setting('email_verification', True)
 
+    site_response["new_account_posts_need_approval"] = get_setting('ban_posts', False) is True
+    site_response["allow_local_image_posts"] = site.allow_local_image_posts is not False
+
     if site.registration_mode == "RequireApplication":
         site_response["application_question"] = site.application_question
 
@@ -1451,6 +1454,8 @@ def site_instance_chooser_view():
         'trusts': list(set([instance.domain for instance in trusted_list])),
         'tos_url': site.tos_url or '',
         'registration_mode': site.registration_mode,
+        'new_account_posts_need_approval': get_setting('ban_posts', False) is True,
+        'allow_local_image_posts': site.allow_local_image_posts is not False,
         'software': 'piefed',
         'monthsmonitored': months_since(site.created_at)
     }
