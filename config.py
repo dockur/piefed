@@ -113,7 +113,7 @@ class Config(object):
 
     # enable the aplha api
     ENABLE_ALPHA_API = os.environ.get('ENABLE_ALPHA_API') or False
-    SKIP_RATE_LIMIT_IPS = os.environ.get('SKIP_RATE_LIMIT_IPS') or ['127.0.0.1']
+    SKIP_RATE_LIMIT_IPS = [ip.strip() for ip in os.environ.get('SKIP_RATE_LIMIT_IPS', '').split(',') if ip.strip()] or ['127.0.0.1']
     SERVE_API_DOCS = os.environ.get('SERVE_API_DOCS') or False
     RATELIMIT_ENABLED = os.environ.get('RATELIMIT_ENABLED', 'True') in ('True', 'true', '1')
 
