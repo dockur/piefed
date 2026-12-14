@@ -1568,6 +1568,59 @@ def register(app):
 
             log_cron_task_to_db("remove_orphan_files")
 
+    @app.cli.command("purge_remote_image_cache")
+    @click.option("--dry-run", is_flag=True, help="Show what would be changed without changing anything.")
+    def purge_remote_image_cache(dry_run):
+        """ Delete the local on-disk cache of remote images under app/static/media/posts.
+
+        Clears file_path/thumbnail_path on File rows whose source_url is a remote URL
+        (locally-uploaded images keep theirs, so local image posts are unaffected and
+        remote images fall back to being served from their source_url), then deletes
+        files under app/static/media/posts that are no longer referenced by any File row. """
+        with app.app_context():
+            server_prefix = current_app.config['SERVER_URL'].rstrip('/') + '/'
+
+            # clear the local cache columns for remote-sourced files only; local uploads
+            # have a source_url on this server (or none at all) and must be kept
+            remote_files = File.query.filter(
+                File.source_url.isnot(None),
+                ~File.source_url.like(server_prefix + '%'),
+                or_(File.file_path.isnot(None), File.thumbnail_path.isnot(None))
+            ).all()
+            print(f'{len(remote_files)} remote file rows to clear')
+            if not dry_run:
+                for f in remote_files:
+                    f.file_path = None
+                    f.thumbnail_path = None
+                db.session.commit()
+
+            # every local path still referenced by any File row must be kept
+            referenced = set()
+            for f in File.query.filter(or_(File.file_path.isnot(None),
+                                          File.thumbnail_path.isnot(None),
+                                          File.source_url.isnot(None))).all():
+                for path in (f.file_path, f.thumbnail_path):
+                    if path and not path.startswith('http'):
+                        referenced.add(path)
+                if f.source_url and f.source_url.startswith(server_prefix):
+                    # source_url is a full URL; the on-disk path is app/ + the URL path
+                    referenced.add('app/' + f.source_url[len(server_prefix):])
+
+            removed = 0
+            for file_path in list_files('app/static/media/posts'):
+                if file_path not in referenced:
+                    removed += 1
+                    if dry_run:
+                        print(f'would remove {file_path}')
+                    else:
+                        os.unlink(file_path)
+            if not dry_run:
+                # clean up directories left empty
+                for root, dirs, files in os.walk('app/static/media/posts', topdown=False):
+                    if root != 'app/static/media/posts' and not os.listdir(root):
+                        os.rmdir(root)
+            print(f'Done. {"Would remove" if dry_run else "Removed"} {removed} orphaned remote cache files.')
+
     @app.cli.command("send_missed_notifs")
     def send_missed_notifs():
         with app.app_context():
