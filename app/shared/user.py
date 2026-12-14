@@ -144,6 +144,7 @@ def ban_user(input, src, auth=None):
         purge_content = input['purge_content']
         ban_ip_address = input['ban_ip_address']
         reason = input['reason']
+        expires_at = input.get('expires_at', None)
         flush_cdn = False
     else:
         user = current_user
@@ -151,9 +152,11 @@ def ban_user(input, src, auth=None):
         purge_content = input.purge.data
         ban_ip_address = input.ip_address.data
         reason = input.reason.data
+        expires_at = getattr(input, 'expires_at', None)
         flush_cdn = input.flush.data
     to_ban.deleted_by = user.id
     to_ban.banned = True
+    to_ban.banned_until = expires_at  # null == permanent ban
     db.session.commit()
 
     # Purge content
@@ -196,7 +199,7 @@ def ban_user(input, src, auth=None):
             db.session.add(IpBan(ip_address=to_ban.ip_address, notes=reason))
             db.session.commit()
 
-    task_selector('ban_from_site', user_id=to_ban.id, mod_id=user.id, expiry=None, reason=reason, remove_data=purge_content)
+    task_selector('ban_from_site', user_id=to_ban.id, mod_id=user.id, expiry=expires_at, reason=reason, remove_data=purge_content)
 
     # Fire plugin hook for ban
     plugins.fire_hook("ban_user", to_ban)
@@ -212,6 +215,7 @@ def unban_user(input, src, auth=None):
 
     to_unban.banned = False
     to_unban.deleted = False
+    to_unban.banned_until = None
     db.session.commit()
 
     task_selector('unban_from_site', user_id=to_unban.id, mod_id=user.id, expiry=None,

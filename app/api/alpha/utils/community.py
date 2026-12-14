@@ -8,6 +8,7 @@ from sqlalchemy.orm.exc import NoResultFound
 from app import db, cache
 from app.api.alpha.views import community_view, user_view, post_view, cached_modlist_for_community, flair_view
 from app.community.util import search_for_community
+from app.api.alpha.schema import parse_datetime_string
 from app.constants import *
 from app.models import Community, CommunityMember, User, CommunityBan, Notification, CommunityJoinRequest, \
     NotificationSubscription, Post, CommunityFlair, Feed, utcnow, CommunityFlairBlock
@@ -441,7 +442,7 @@ def post_community_moderate_ban(auth, data):
     if data.get('permanent', False):
         ban_until = None
     elif isinstance(data.get('expires_at', None), str):
-        ban_until = datetime.strptime(data['expires_at'], '%Y-%m-%dT%H:%M:%S.%fZ')
+        ban_until = parse_datetime_string(data['expires_at'])
         if ban_until < datetime.now():
             raise Exception("expires_at must be a time in the future. - "
                             f"Current time: {utcnow().isoformat(timespec='microseconds') +  'Z'} - "
@@ -675,7 +676,7 @@ def post_community_flair_block(auth, data):
     block = data['block']
 
     if not flair:
-        raise Exception(f"No matching flair with id={data["flair_id"]} found")
+        raise Exception(f'No matching flair with id={data["flair_id"]} found')
 
     if block:
         new_block = CommunityFlairBlock(

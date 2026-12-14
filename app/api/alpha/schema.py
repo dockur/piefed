@@ -36,10 +36,15 @@ activity_alert_filter_list = ["All", "Mine", "Others"]
 def validate_datetime_string(text):
     try:
         # Ensures that string matches timestamp format used by lemmy/piefed api
-        datetime.strptime(text, "%Y-%m-%dT%H:%M:%S.%fZ")
+        parse_datetime_string(text)
         return True
     except ValueError:
         raise ValidationError(f"Bad datetime string: {text}")
+
+
+def parse_datetime_string(text):
+    # Parses the timestamp format used by lemmy/piefed api, e.g. 2025-06-07T02:29:07.980084Z
+    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def validate_color_code(text):
@@ -1125,6 +1130,9 @@ class UserBanRequest(DefaultSchema):
     purge_content = fields.Boolean(required=True, allow_none=True)
     reason = fields.String(required=True, allow_none=True, validate=validate.Length(max=50),
                            metadata={"description": "Note to add to modlog"})
+    expires_at = fields.String(allow_none=True, validate=validate_datetime_string,
+                               metadata={"example": "2025-06-07T02:29:07.980084Z, null=permanent ban", "format": "datetime",
+                                         "description": "When the ban expires. Omit or set to null for a permanent ban."})
 
 
 class UserUnbanRequest(DefaultSchema):

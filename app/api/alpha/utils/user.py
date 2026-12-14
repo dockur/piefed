@@ -11,6 +11,7 @@ from datetime import datetime
 
 from app import db, cache
 from app.activitypub.util import make_image_sizes
+from app.api.alpha.schema import parse_datetime_string
 from app.api.alpha.utils.post import get_post_list
 from app.api.alpha.utils.reply import get_reply_list
 from app.api.alpha.views import user_view, reply_view, post_view, community_view, captcha_view, topic_view, feed_view, \
@@ -1003,6 +1004,13 @@ def post_user_ban(auth, data):
     ban_ip_address = data['ban_ip_address'] if 'ban_ip_address' in data else False
     purge_content = data['purge_content'] if 'purge_content' in data else False
     reason = data['reason'] if 'reason' in data else ''
+    expires_at = None
+    if isinstance(data.get('expires_at', None), str):
+        expires_at = parse_datetime_string(data['expires_at'])
+        if expires_at < datetime.now():
+            raise Exception("expires_at must be a time in the future. - "
+                            f"Current time: {utcnow().isoformat(timespec='microseconds') + 'Z'} - "
+                            f"Time provided: {expires_at.isoformat(timespec='microseconds') + 'Z'}")
 
     if user_access('ban users', user.id) or user_access('manage users', user.id):
         if user.id == target_user_id:
@@ -1011,7 +1019,8 @@ def post_user_ban(auth, data):
         ban_user({'person_id': target_user_id,
                   'ban_ip_address': ban_ip_address,
                   'purge_content': purge_content,
-                  'reason': reason}, SRC_API, auth)
+                  'reason': reason,
+                  'expires_at': expires_at}, SRC_API, auth)
     else:
         abort(403)
 
