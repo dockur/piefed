@@ -49,7 +49,7 @@ def _fetch_remote(url, options):
     last_error = None
     for attempt in range(MAX_ATTEMPTS):
         try:
-            response = httpx.get(url, headers=headers, timeout=FETCH_TIMEOUT_SECONDS, follow_redirects=True)
+            response = httpx.get(url, headers=headers, timeout=FETCH_TIMEOUT_SECONDS, follow_redirects=False)
             if response.status_code == 429 or response.status_code >= 500:
                 # rate limited or server error: back off and retry
                 last_error = f'HTTP {response.status_code}'

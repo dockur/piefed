@@ -497,7 +497,7 @@ class HttpSignature:
                     headers=headers,
                     data=body_bytes,
                     timeout=timeout,
-                    follow_redirects=method == "GET",
+                    follow_redirects=False,
                 )
             except httpx.HTTPError as ex:
                 # Convert to a more generic error we handle
