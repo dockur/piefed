@@ -47,7 +47,7 @@ from app.shared.post import make_post
 from app.utils import retrieve_block_list, blocked_domains, retrieve_peertube_block_list, \
     shorten_string, get_request, blocked_communities, gibberish, \
     recently_upvoted_post_replies, recently_upvoted_posts, jaccard_similarity, \
-    get_redis_connection, instance_online, instance_gone_forever, find_next_occurrence, \
+    get_redis_connection, in_sorted_list, find_next_occurrence, \
     guess_mime_type, ensure_directory_exists, \
     render_from_tpl, get_task_session, patch_db_session, get_setting, get_recipient_language, \
     log_cron_task_to_db, allowlist_html, markdown_to_html, html_to_text, site_language_id, sql_file
@@ -1000,14 +1000,16 @@ def register(app):
 
                         to_be_deleted = []
                         # Send all waiting Activities that are due to be sent
+                        online_domains = list(db.session.execute(text('SELECT domain FROM "instance" WHERE dormant = false AND gone_forever = false ORDER BY domain')).scalars())
+                        gone_forever_domains = list(db.session.execute(text('SELECT domain FROM "instance" WHERE gone_forever = true ORDER BY domain')).scalars())
                         for to_send in db.session.query(SendQueue).filter(SendQueue.send_after < utcnow()):
-                            if instance_online(to_send.destination_domain):
+                            if in_sorted_list(online_domains, to_send.destination_domain):
                                 if to_send.retries <= to_send.max_retries:
                                     send_post_request(to_send.destination, json.loads(to_send.payload), to_send.private_key,
                                                       to_send.actor,
                                                       retries=to_send.retries + 1)
                                 to_be_deleted.append(to_send.id)
-                            elif instance_gone_forever(to_send.destination_domain):
+                            elif in_sorted_list(gone_forever_domains, to_send.destination_domain):
                                 to_be_deleted.append(to_send.id)
                         # Remove them once sent - send_post_request will have re-queued them if they failed
                         if len(to_be_deleted):
