@@ -478,7 +478,8 @@ server {
 
     location / {
         # Proxy all requests to Gunicorn
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;  # See the Cloudflare section below if you are behind Cloudflare - this line needs to be different.
+        proxy_set_header CF-Connecting-IP "";
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header Host $http_host;
         proxy_redirect off;
@@ -601,6 +602,13 @@ Some Cloudflare tips:
 - Under Speed -> Optimization -> Content Optimization, turn everything off especially "Rocket Loader" to avoid JavaScript problems.
 - Under Speed -> Optimization -> Protocol Optimization, turn off HTTP/3 to avoid problems with Firefox.
 - Cloudflare's bot protection / AI scraper blocker tends to play havoc with the API, you'll have a much better time if you turn this off entirely, in Security -> Settings.
+- If you are behind Cloudflare, change the nginx config above so the real visitor IP reaches PieFed safely. Cloudflare sets `CF-Connecting-IP` itself, so in your proxied `location` blocks (e.g. `location /` and `location /notifications/stream`) use:
+
+  ```
+  proxy_set_header CF-Connecting-IP $http_cf_connecting_ip;
+  ```
+
+  instead of `proxy_set_header CF-Connecting-IP "";`, and keep `proxy_set_header X-Forwarded-For $remote_addr;`.
 
 PieFed has the capability to automatically remove file copies from the Cloudflare cache whenever
  those files are deleted from the server. To enable this, set these variables in your `.env` file:
@@ -799,7 +807,8 @@ also, within the `server` block:
 
 ```
     location /notifications/stream {
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_set_header CF-Connecting-IP "";               # Overwrite instead of appending so clients can't spoof their forwarded IP. See cloudflare section of this doc.
             proxy_set_header X-Forwarded-Proto $scheme;
             proxy_set_header Host $http_host;
             proxy_http_version 1.1;
