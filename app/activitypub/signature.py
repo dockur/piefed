@@ -102,7 +102,6 @@ def post_request(uri: str, body: dict | None, private_key: str, key_id: str,
         type = body['type'] if 'type' in body else ''
         log = ActivityPubLog(direction='out', activity_type=type, result='processing', activity_id=body['id'], exception_message='')
         log.activity_json = json.dumps(body)
-        session.add(log)
 
         http_status_code = None
 
@@ -148,6 +147,8 @@ def post_request(uri: str, body: dict | None, private_key: str, key_id: str,
                 http_status_code = 404
         if log.result == 'processing':
             log.result = 'success'
+
+        session.add(log)
         session.commit()
 
         if log.result != 'failure':
