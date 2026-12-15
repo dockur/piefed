@@ -94,7 +94,9 @@ def get_community_list(auth, data):
             communities = communities.filter_by(nsfl=False)
 
     if query:
-        communities = communities.filter(or_(Community.title.ilike(f"%{query}%"), Community.ap_id.ilike(f"%{query}%")))
+        communities = communities.filter(or_(Community.title.ilike(f"%{query}%"),
+                                             Community.ap_id.ilike(f"%{query}%"),
+                                             Community.name.ilike(f"%{query}%")))
 
     if sort == 'New':
         communities = communities.order_by(desc(Community.created_at))
@@ -428,6 +430,10 @@ def post_community_moderate_ban(auth, data):
 
     # get the community from the data
     community = Community.query.filter_by(id=data['community_id']).one()
+
+    # match web UI behavior and prevent banning mods
+    if community.is_owner(blocked) or community.is_moderator(blocked):
+        raise Exception('Cannot ban a moderator')
 
     # get the user from the auth and make sure they are allowed to conduct this action
     blocker = authorise_api_user(auth, return_type='model')

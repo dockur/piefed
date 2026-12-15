@@ -1161,7 +1161,10 @@ def lock_post(post_id: int, locked, src, auth=None):
         comments_enabled = True
         modlog_type = 'unlock_post'
 
+    has_permission = False
+    
     if post.community.is_moderator(user) or post.community.is_admin_or_staff(user):
+        has_permission = True
         post.comments_enabled = comments_enabled
         db.session.commit()
         add_to_modlog(modlog_type, actor=user, target_user=post.author, reason='',
@@ -1178,7 +1181,10 @@ def lock_post(post_id: int, locked, src, auth=None):
             task_selector('unlock_post', user_id=user.id, post_id=post_id)
 
     if src == SRC_API:
-        return user.id, post
+        if has_permission:
+            return user.id, post
+        else:
+            raise Exception("Does not have permission")
 
 
 def move_post(post_id: int, target_id: int, src, auth=None):
@@ -1231,6 +1237,8 @@ def sticky_post(post_id: int, featured: bool, src: int, auth=None):
         add_to_modlog(modlog_type, actor=user, target_user=post.author, reason='',
                       community=post.community, post=post,
                       link_text=shorten_string(post.title), link=f'post/{post.id}')
+    else:
+        raise Exception("Does not have permission")
 
     if featured:
         task_selector('sticky_post', user_id=user.id, post_id=post_id)

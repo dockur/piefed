@@ -171,6 +171,23 @@ class Instance(db.Model):
     def can_contact(self):
         return self.software == 'piefed' or self.software == 'pylova' or self.software == 'lemmy' and not (self.dormant or self.gone_forever)
 
+    def to_dict(self):
+        # Used in federated instances API endpoint, so only relevant fields/formatting included
+        instance_dict = dict()
+        instance_dict["id"] = self.id
+        instance_dict["domain"] = self.domain
+        instance_dict["published"] = (self.created_at if self.created_at else utcnow()).isoformat(timespec="microseconds") + "Z"
+        instance_dict["updated"] = (self.updated_at if self.updated_at else utcnow()).isoformat(timespec="microseconds") + "Z"
+
+        if self.software:
+            instance_dict["software"] = self.software
+        if self.version:
+            instance_dict["version"] = self.version
+        if self.gone_forever:
+            instance_dict["gone_forever"] = self.gone_forever
+
+        return instance_dict
+    
     def __repr__(self):
         return '<Instance {}>'.format(self.domain)
 

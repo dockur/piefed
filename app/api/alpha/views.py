@@ -1464,31 +1464,63 @@ def site_instance_chooser_view():
 
 @cache.memoize(timeout=600)
 def federated_instances_view():
-    instances = Instance.query.filter(Instance.id != 1, Instance.gone_forever == False).all()
+    # Get initial list of instances, but some allowed/banned instance may be missing
+    instances = Instance.query.filter(Instance.id != 1).all()
+    instance_domains = [instance.domain for instance in instances]
+
+    new_instances_added = False
+
+    allowed_instances_list = AllowedInstances.query.all()
+    if allowed_instances_list:
+        new_allowed_instances_added = False
+        for allowed_instance in allowed_instances_list:
+            # Check for existence in Instance table, create it if not found
+            if allowed_instance.domain not in instance_domains:
+                # Add the domain to the Instance table
+                new_allowed_instances_added = True
+                new_instance = Instance(domain=allowed_instance.domain)
+                db.session.add(new_instance)
+
+        if new_allowed_instances_added:
+            new_instances_added = True
+            db.session.commit()
+
+    banned_instances_list = BannedInstances.query.all()
+    if banned_instances_list:
+        new_banned_instances_added = False
+        for banned_instance in banned_instances_list:
+            # Check for existence in Instance table, create it if not found
+            if banned_instance.domain not in instance_domains:
+                # Add the domain to the Instance table
+                new_banned_instances_added = True
+                new_instance = Instance(domain=banned_instance.domain)
+                db.session.add(new_instance)
+
+        if new_banned_instances_added:
+            new_instances_added = True
+            db.session.commit()
+
+    # Get fresh list of all instances if new instances were added
+    if new_instances_added:
+        instances = Instance.query.filter(Instance.id != 1).all()
+
+    # Create dict of instances, keyed by domain for quick lookup later in this function
+    instances_dict = dict()
+    for single_instance in instances:
+        instances_dict[single_instance.domain] = single_instance.to_dict()
+
     linked = []
     allowed = []
     blocked = []
-    for instance in AllowedInstances.query.all():
-        allowed.append({"id": instance.id,
-                        "domain": instance.domain,
-                        "published": utcnow().isoformat(timespec="microseconds") + "Z",
-                        "updated": utcnow().isoformat(timespec="microseconds") + "Z"})
-    for instance in BannedInstances.query.all():
-        blocked.append({"id": instance.id,
-                        "domain": instance.domain,
-                        "published": utcnow().isoformat(timespec="microseconds") + "Z",
-                        "updated": utcnow().isoformat(timespec="microseconds") + "Z"})
+    for instance in allowed_instances_list:
+        allowed.append(instances_dict[instance.domain])
+    for instance in banned_instances_list:
+        blocked.append(instances_dict[instance.domain])
     for instance in instances:
-        instance_data = {"id": instance.id,
-                         "domain": instance.domain,
-                         "published": instance.created_at.isoformat(timespec="microseconds") + "Z",
-                         "updated": instance.updated_at.isoformat(timespec="microseconds") + "Z"}
-        if instance.software:
-            instance_data['software'] = instance.software
-        if instance.version:
-            instance_data['version'] = instance.version
-        if not any(blocked_instance.get('domain') == instance.domain for blocked_instance in blocked):
-            linked.append(instance_data)
+        instance_dict = instance.to_dict()
+        if instance_dict not in blocked:
+            linked.append(instance_dict)
+
     v1 = {
         "federated_instances": {
             "linked": linked,
