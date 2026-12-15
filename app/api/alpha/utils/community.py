@@ -94,7 +94,9 @@ def get_community_list(auth, data):
             communities = communities.filter_by(nsfl=False)
 
     if query:
-        communities = communities.filter(or_(Community.title.ilike(f"%{query}%"), Community.ap_id.ilike(f"%{query}%")))
+        communities = communities.filter(or_(Community.title.ilike(f"%{query}%"),
+                                             Community.ap_id.ilike(f"%{query}%"),
+                                             Community.name.ilike(f"%{query}%")))
 
     if sort == 'New':
         communities = communities.order_by(desc(Community.created_at))
