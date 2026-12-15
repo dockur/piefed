@@ -749,6 +749,11 @@ def _process_notification_item(item):
         notification_json['post_id'] = post.id
         notification_json['notif_body'] = post.body if post.body else ''
         notification_json['status'] = 'Read' if item.read else 'Unread'
+        notification_json["published"] = (
+            item.created_at.isoformat(timespec="microseconds") + "Z"
+            if item.created_at
+            else utcnow().isoformat(timespec="microseconds") + "Z"
+        )
         return notification_json
     # for the NOTIF_COMMUNITY
     elif item.notif_type == NOTIF_COMMUNITY:
@@ -765,6 +770,11 @@ def _process_notification_item(item):
         notification_json['community'] = community_view(community, variant=1)
         notification_json['notif_body'] = post.body if post.body else ''
         notification_json['status'] = 'Read' if item.read else 'Unread'
+        notification_json["published"] = (
+            item.created_at.isoformat(timespec="microseconds") + "Z"
+            if item.created_at
+            else utcnow().isoformat(timespec="microseconds") + "Z"
+        )
         return notification_json
     # for the NOTIF_TOPIC
     elif item.notif_type == NOTIF_TOPIC:
@@ -779,6 +789,11 @@ def _process_notification_item(item):
         notification_json['post_id'] = post.id
         notification_json['notif_body'] = post.body if post.body else ''
         notification_json['status'] = 'Read' if item.read else 'Unread'
+        notification_json["published"] = (
+            item.created_at.isoformat(timespec="microseconds") + "Z"
+            if item.created_at
+            else utcnow().isoformat(timespec="microseconds") + "Z"
+        )
         return notification_json
     # for the NOTIF_POST
     elif item.notif_type == NOTIF_POST:
@@ -796,6 +811,11 @@ def _process_notification_item(item):
         notification_json['comment_id'] = comment.id
         notification_json['notif_body'] = comment.body if comment.body else ''
         notification_json['status'] = 'Read' if item.read else 'Unread'
+        notification_json["published"] = (
+            item.created_at.isoformat(timespec="microseconds") + "Z"
+            if item.created_at
+            else utcnow().isoformat(timespec="microseconds") + "Z"
+        )
         return notification_json
     # for the NOTIF_REPLY
     elif item.notif_type == NOTIF_REPLY:
@@ -814,6 +834,11 @@ def _process_notification_item(item):
         notification_json['comment_id'] = comment.id
         notification_json['notif_body'] = comment.body if comment.body else ''
         notification_json['status'] = 'Read' if item.read else 'Unread'
+        notification_json["published"] = (
+            item.created_at.isoformat(timespec="microseconds") + "Z"
+            if item.created_at
+            else utcnow().isoformat(timespec="microseconds") + "Z"
+        )
         return notification_json
     # for the NOTIF_FEED
     elif item.notif_type == NOTIF_FEED:
@@ -828,6 +853,11 @@ def _process_notification_item(item):
         notification_json['post_id'] = post.id
         notification_json['notif_body'] = post.body if post.body else ''
         notification_json['status'] = 'Read' if item.read else 'Unread'
+        notification_json["published"] = (
+            item.created_at.isoformat(timespec="microseconds") + "Z"
+            if item.created_at
+            else utcnow().isoformat(timespec="microseconds") + "Z"
+        )
         return notification_json
     # for the NOTIF_MENTION
     elif item.notif_type == NOTIF_MENTION:
@@ -843,6 +873,11 @@ def _process_notification_item(item):
             notification_json['notif_subtype'] = item.subtype
             notification_json['notif_body'] = post.body if post.body else ''
             notification_json['status'] = 'Read' if item.read else 'Unread'
+            notification_json["published"] = (
+                item.created_at.isoformat(timespec="microseconds") + "Z"
+                if item.created_at
+                else utcnow().isoformat(timespec="microseconds") + "Z"
+            )
             return notification_json
         if item.subtype == 'comment_mention':
             author = User.query.get(item.author_id)
@@ -855,6 +890,11 @@ def _process_notification_item(item):
             notification_json['notif_subtype'] = item.subtype
             notification_json['notif_body'] = comment.body if comment.body else ''
             notification_json['status'] = 'Read' if item.read else 'Unread'
+            notification_json["published"] = (
+                item.created_at.isoformat(timespec="microseconds") + "Z"
+                if item.created_at
+                else utcnow().isoformat(timespec="microseconds") + "Z"
+            )
             return notification_json
     
     return False

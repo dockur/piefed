@@ -1232,6 +1232,7 @@ class UserNotificationItemView(DefaultSchema):
     community = fields.Nested(Community, metadata={"description": "returned for notif_type 1"})
     post = fields.Nested(PostView, metadata={"description": "returned for notif_types: 0, 1, 2, 3, 4, 5, 6 (post_mention subtype)"})
     post_id = fields.Integer(metadata={"description": "returned for notif_types: 0, 1, 2, 3, 4, 5, 6 (post_mention subtype)"})
+    published = fields.String(required=True, validate=validate_datetime_string, metadata={"example": "2025-06-07T02:29:07.980084Z", "format": "datetime"})
 
 class UserNotificationsCounts(DefaultSchema):
     unread = fields.Integer(required=True)
