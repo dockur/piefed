@@ -1237,6 +1237,8 @@ def sticky_post(post_id: int, featured: bool, src: int, auth=None):
         add_to_modlog(modlog_type, actor=user, target_user=post.author, reason='',
                       community=post.community, post=post,
                       link_text=shorten_string(post.title), link=f'post/{post.id}')
+    else:
+        raise Exception("Does not have permission")
 
     if featured:
         task_selector('sticky_post', user_id=user.id, post_id=post_id)
