@@ -446,6 +446,23 @@ def post_reply_like(auth, data):
     return reply_json
 
 
+def post_reply_vote(auth, data, direction):
+    """Unlike post_reply_like(), repeating the same vote leaves it in place instead of removing it."""
+    from app import redis_client
+    user = authorise_api_user(auth, return_type="model")
+    reply_id = data['comment_id']
+    private = data['private'] if 'private' in data else bool(user.vote_privately)
+    emoji = data['emoji'] if 'emoji' in data else None
+
+    # The lock stops two simultaneous requests (e.g. a double tap) from cancelling each other out
+    with redis_client.lock(f"lock:api_vote:reply:{reply_id}:{user.id}", timeout=10, blocking_timeout=6):
+        effect = db.session.query(PostReplyVote.effect).filter_by(user_id=user.id, post_reply_id=reply_id).scalar() or 0
+        already_voted = effect > 0 if direction == 'upvote' else effect < 0
+        if emoji or not already_voted:
+            vote_for_reply(reply_id, direction, not private, emoji, SRC_API, auth)
+    return reply_view(reply=reply_id, variant=4, user_id=user.id)
+
+
 def put_reply_save(auth, data):
     reply_id = data['comment_id']
     save = data['save']
