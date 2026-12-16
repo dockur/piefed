@@ -1,0 +1,31 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1"
+  ],
+  "actor": "https://piefed.social/c/epaper",
+  "cc": [
+    "https://piefed.social/c/epaper/followers"
+  ],
+  "id": "https://piefed.social/activities/announce/9AkizjcTHxVUNld",
+  "object": [
+    {
+      "actor": "https://piefed.social/u/artyom",
+      "audience": "https://piefed.social/c/epaper",
+      "id": "https://piefed.social/activities/like/cU6GnoA6pw3P2qp",
+      "object": "https://piefed.social/comment/14141664",
+      "type": "Like"
+    },
+    {
+      "actor": "https://piefed.social/u/artyom",
+      "audience": "https://piefed.social/c/epaper",
+      "id": "https://piefed.social/activities/like/kKtVxerrwK8t1GE",
+      "object": "https://piefed.social/c/epaper@piefed.social/p/2728353/play-text-adventures-on-an-e-paper-handheld",
+      "type": "Like"
+    }
+  ],
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "type": "Announce"
+}

@@ -1,0 +1,73 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1"
+  ],
+  "actor": "https://piefed.social/c/movies",
+  "cc": [
+    "https://piefed.social/c/movies/followers"
+  ],
+  "id": "https://piefed.social/activities/announce/SWRBo0OJmxxv7xX",
+  "object": {
+    "actor": "https://lemmy.world/u/metermatic26",
+    "audience": "https://piefed.social/c/movies",
+    "cc": [
+      "https://piefed.social/c/movies",
+      "https://lemmy.world/u/nogooduser"
+    ],
+    "id": "https://lemmy.world/activities/create/f118a12e-168e-4e3e-a809-2bf80b51475d",
+    "object": {
+      "attachment": [],
+      "attributedTo": "https://lemmy.world/u/metermatic26",
+      "audience": "https://piefed.social/c/movies",
+      "cc": [
+        "https://piefed.social/c/movies",
+        "https://lemmy.world/u/nogooduser"
+      ],
+      "content": "
+
+Nah…the goats were the best thing about the entire movie 🐐🐐
+
+\n",
+      "distinguished": false,
+      "id": "https://lemmy.world/comment/27415314",
+      "inReplyTo": "https://lemmy.world/comment/27415176",
+      "language": {
+        "identifier": "en",
+        "name": "English"
+      },
+      "mediaType": "text/html",
+      "published": "2026-12-16T07:51:43.131814Z",
+      "source": {
+        "content": "Nah…the goats were the best thing about the entire movie 🐐🐐",
+        "mediaType": "text/markdown"
+      },
+      "tag": [
+        {
+          "href": "https://lemmy.world/u/nogooduser",
+          "name": "@nogooduser@lemmy.world",
+          "type": "Mention"
+        }
+      ],
+      "to": [
+        "https://www.w3.org/ns/activitystreams#Public"
+      ],
+      "type": "Note"
+    },
+    "tag": [
+      {
+        "href": "https://lemmy.world/u/nogooduser",
+        "name": "@nogooduser@lemmy.world",
+        "type": "Mention"
+      }
+    ],
+    "to": [
+      "https://www.w3.org/ns/activitystreams#Public"
+    ],
+    "type": "Create"
+  },
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "type": "Announce"
+}

@@ -1,0 +1,74 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1"
+  ],
+  "actor": "https://piefed.social/c/movies",
+  "cc": [
+    "https://piefed.social/c/movies/followers"
+  ],
+  "id": "https://piefed.social/activities/announce/dLDr5UhbeuWGJQw",
+  "object": {
+    "actor": "https://piefed.blahaj.zone/u/ada",
+    "audience": "https://piefed.social/c/movies",
+    "cc": [
+      "https://piefed.social/c/movies",
+      "https://lemmy.world/u/ettu"
+    ],
+    "id": "https://piefed.blahaj.zone/activities/create/wuQ631rYk9rMmat",
+    "object": {
+      "attributedTo": "https://piefed.blahaj.zone/u/ada",
+      "audience": "https://piefed.social/c/movies",
+      "cc": [
+        "https://piefed.social/c/movies",
+        "https://lemmy.world/u/ettu"
+      ],
+      "content": "
+
+If the actions of another person makes you cringe, it says more about you than them…
+
+\n",
+      "contentMap": {
+        "en": "
+
+If the actions of another person makes you cringe, it says more about you than them…
+
+\n"
+      },
+      "distinguished": false,
+      "flair": "",
+      "id": "https://piefed.blahaj.zone/comment/7256217",
+      "inReplyTo": "https://lemmy.world/comment/27415237",
+      "language": {
+        "identifier": "en",
+        "name": "English"
+      },
+      "mediaType": "text/html",
+      "published": "2026-12-16T08:11:32.299447+00:00",
+      "source": {
+        "content": "If the actions of another person makes you cringe, it says more about you than them...",
+        "mediaType": "text/markdown"
+      },
+      "tag": [
+        {
+          "href": "https://lemmy.world/u/ettu",
+          "name": "@ettu@lemmy.world",
+          "type": "Mention"
+        }
+      ],
+      "to": [
+        "https://www.w3.org/ns/activitystreams#Public"
+      ],
+      "type": "Note",
+      "url": "https://piefed.blahaj.zone/comment/7256217"
+    },
+    "to": [
+      "https://www.w3.org/ns/activitystreams#Public"
+    ],
+    "type": "Create"
+  },
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "type": "Announce"
+}

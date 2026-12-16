@@ -1,0 +1,91 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1"
+  ],
+  "actor": "https://piefed.social/c/vidya",
+  "cc": [
+    "https://piefed.social/c/vidya/followers"
+  ],
+  "id": "https://piefed.social/activities/announce/uFzCA6HQ0tJIN7m",
+  "object": {
+    "actor": "https://piefed.social/u/misk",
+    "audience": "https://piefed.social/c/vidya",
+    "cc": [],
+    "id": "https://piefed.social/activities/update/KvXT4qylGVr50ZE",
+    "object": {
+      "attachment": [
+        {
+          "href": "https://kotaku.com/time-spent-playing-new-games-on-steam-dropped-for-the-third-year-in-a-row-2001009487",
+          "type": "Link"
+        }
+      ],
+      "attributedTo": "https://piefed.social/u/misk",
+      "audience": "https://piefed.social/c/vidya",
+      "cc": [],
+      "commentsEnabled": true,
+      "content": "",
+      "genAI": false,
+      "id": "https://piefed.social/c/vidya@piefed.social/p/2731962/time-spent-playing-new-games-on-steam-dropped-for-the-third-year-in-a-row",
+      "image": {
+        "type": "Image",
+        "url": "https://kotaku.com/app/uploads/2026/12/steam-down-1200x675.jpg"
+      },
+      "interactionPolicy": {
+        "canQuote": {
+          "automaticApproval": [
+            "https://www.w3.org/ns/activitystreams#Public"
+          ]
+        }
+      },
+      "language": {
+        "identifier": "en",
+        "name": "English"
+      },
+      "mediaType": "text/html",
+      "name": "Time Spent Playing New Games On Steam Dropped For The Third Year In A Row",
+      "nsfl": false,
+      "published": "2026-12-16T08:10:10.746308+00:00",
+      "sensitive": false,
+      "source": {
+        "content": "",
+        "mediaType": "text/markdown"
+      },
+      "stickied": false,
+      "tag": [
+        {
+          "background_color": "#fff76b",
+          "blur_images": false,
+          "display_name": "Analysis",
+          "id": "https://piefed.social/c/vidya/tag/1388",
+          "text_color": "#444444",
+          "type": "lemmy:CommunityTag"
+        },
+        {
+          "background_color": "#d6d6d6",
+          "blur_images": false,
+          "display_name": "Services",
+          "id": "https://piefed.social/c/vidya/tag/1393",
+          "text_color": "#000000",
+          "type": "lemmy:CommunityTag"
+        }
+      ],
+      "to": [
+        "https://piefed.social/c/vidya",
+        "https://www.w3.org/ns/activitystreams#Public"
+      ],
+      "type": "Page",
+      "updated": "2026-12-16T08:10:41.051644+00:00"
+    },
+    "to": [
+      "https://piefed.social/c/vidya",
+      "https://www.w3.org/ns/activitystreams#Public"
+    ],
+    "type": "Update"
+  },
+  "to": [
+    "https://piefed.social/c/vidya",
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "type": "Announce"
+}

@@ -1,0 +1,75 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1"
+  ],
+  "actor": "https://piefed.social/c/television",
+  "cc": [
+    "https://piefed.social/c/television/followers"
+  ],
+  "id": "https://piefed.social/activities/announce/WRAvvdsbXFfn3aE",
+  "object": {
+    "actor": "https://lemmy.today/u/sanitation",
+    "audience": "https://piefed.social/c/television",
+    "cc": [
+      "https://piefed.social/c/television"
+    ],
+    "id": "https://lemmy.today/activities/create/2cc89c6c-2462-4da0-b290-e0b6d604a9df",
+    "object": {
+      "attachment": [
+        {
+          "href": "https://www.thewrap.com/creative-content/tv-shows/snl-cold-open-colin-jost-pete-hegseth-aziz-ansari-kash-patel-video/",
+          "mediaType": "text/html; charset=utf-8",
+          "type": "Link"
+        }
+      ],
+      "attributedTo": "https://lemmy.today/u/sanitation",
+      "audience": "https://piefed.social/c/television",
+      "cc": [],
+      "content": "
+
+Spoilers:
+
+\n
+Reveal spoilers
+\n",
+      "id": "https://lemmy.today/post/64854679",
+      "image": {
+        "type": "Image",
+        "url": "https://lemmy.today/api/v3/image_proxy?url=https%3A%2F%2Fexternal-preview.redd.it%2FvH4ywnAxH_y_6oUCBmvT4WxKr123CFqWjKNw_K6F0S4.jpeg%3Fwidth%3D140%26height%3D78%26auto%3Dwebp%26s%3D8a9e18f04f03e7c5303117914fb74a873e1fcc0d"
+      },
+      "language": {
+        "identifier": "en",
+        "name": "English"
+      },
+      "mediaType": "text/html",
+      "name": "'SNL': Pete Hegseth Featured in Cold Open",
+      "published": "2026-12-13T15:25:40.537710Z",
+      "sensitive": false,
+      "source": {
+        "content": "Spoilers:\n\n::: spoiler Reveal spoilers\nPete Hegseth bursts into tears over impeachment fears in the cold open, stating 'I’m Freaking Cooked!'\n:::",
+        "mediaType": "text/markdown"
+      },
+      "tag": [
+        {
+          "href": "https://lemmy.today/post/64854679",
+          "name": "#television",
+          "type": "Hashtag"
+        }
+      ],
+      "to": [
+        "https://piefed.social/c/television",
+        "https://www.w3.org/ns/activitystreams#Public"
+      ],
+      "type": "Page"
+    },
+    "to": [
+      "https://www.w3.org/ns/activitystreams#Public"
+    ],
+    "type": "Create"
+  },
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "type": "Announce"
+}
