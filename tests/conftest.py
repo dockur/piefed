@@ -1,13 +1,14 @@
 """
-Fixtures for HTTP-level integration tests of the /api/alpha/* routes.
+Shared fixtures for the test suites under tests/.
 
-These tests run the app with a temporary file-based SQLite
-database, so no Postgres or Redis is required. Run them with:
+The app fixture runs the app with a temporary file-based SQLite
+database, so no Postgres or Redis is required. Suites that use it:
 
     pytest tests/api/
+    pytest tests/activitypub/
 
 The tests directly under tests/ call API util functions against the development Postgres database and define their
-own app fixture, so the two suites should be run separately.
+own app fixture (which overrides this one), so those should be run separately.
 """
 import datetime
 import json

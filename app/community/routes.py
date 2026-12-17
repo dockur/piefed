@@ -1396,7 +1396,7 @@ def community_edit(community_id: int):
 @login_required
 def remove_icon(community_id):
     community = Community.query.get_or_404(community_id)
-    if community.icon_id:
+    if community.icon_id and community.is_moderator() or current_user.is_admin():
         community.icon.delete_from_disk()
         if community.icon_id:
             file = File.query.get(community.icon_id)
@@ -1411,7 +1411,7 @@ def remove_icon(community_id):
 @login_required
 def remove_header(community_id):
     community = Community.query.get_or_404(community_id)
-    if community.image_id:
+    if community.image_id and community.is_moderator() or current_user.is_admin():
         community.image.delete_from_disk()
         if community.image_id:
             file = File.query.get(community.image_id)
@@ -1422,11 +1422,14 @@ def remove_header(community_id):
             cache.delete_memoized(Community.header_image, community)
     return '<div> ' + _('Banner removed!') + '</div>'
 
+
 @bp.route('/community/<int:community_id>/<int:user_id>/flip_community_theme_allowed', methods=['POST'])
 @login_required
 def flip_community_theme_allowed(community_id:int,user_id:int):
     community_theme_allowed = not get_community_theme_allowed(community_id,user_id)
-    set_community_theme_allowed(community_id,user_id,community_theme_allowed)
+    community = Community.query.get_or_404(community_id)
+    if community.is_moderator() or current_user.is_admin():
+        set_community_theme_allowed(community_id,user_id,community_theme_allowed)
     if community_theme_allowed:
         resp = make_response(_('Disable theme'))
         resp.headers["HX-Refresh"] = "true"
@@ -1566,7 +1569,9 @@ def community_add_moderator(community_id: int, user_id: int):
     if current_user.banned:
         return show_ban_message()
 
-    add_mod_to_community(community_id, user_id, SRC_WEB)
+    community = Community.query.get_or_404(community_id)
+    if community.is_moderator() or current_user.is_admin():
+        add_mod_to_community(community_id, user_id, SRC_WEB)
 
     return redirect(url_for('community.community_mod_list', community_id=community_id))
 
@@ -1595,11 +1600,12 @@ def community_find_moderator(community_id: int):
 def community_remove_moderator(community_id: int, user_id: int):
     if current_user.banned:
         return show_ban_message()
-
-    try:
-        remove_mod_from_community(community_id, user_id, SRC_WEB)
-    except Exception:
-        abort(401)
+    community = Community.query.get_or_404(community_id)
+    if community.is_moderator() or current_user.is_admin():
+        try:
+            remove_mod_from_community(community_id, user_id, SRC_WEB)
+        except Exception:
+            abort(401)
 
     return redirect(url_for('community.community_mod_list', community_id=community_id))
 

@@ -1,0 +1,106 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "manuallyApprovesFollowers": "as:manuallyApprovesFollowers",
+      "sensitive": "as:sensitive",
+      "Hashtag": "as:Hashtag",
+      "toot": "http://joinmastodon.org/ns#",
+      "Emoji": "toot:Emoji",
+      "featured": {
+        "@id": "http://joinmastodon.org/ns#featured",
+        "@type": "@id"
+      },
+      "discoverable": "toot:discoverable",
+      "indexable": "toot:indexable",
+      "featuredTags": {
+        "@id": "http://joinmastodon.org/ns#featuredTags",
+        "@type": "@id"
+      },
+      "featuredCollections": {
+        "@id": "http://joinmastodon.org/ns#featuredCollections",
+        "@type": "@id"
+      },
+      "attributionDomains": {
+        "@id": "http://joinmastodon.org/ns#attributionDomains",
+        "@type": "@id"
+      },
+      "showFeatured": "toot:showFeatured",
+      "showMedia": "toot:showMedia",
+      "showRepliesInMedia": "toot:showRepliesInMedia",
+      "FeatureRequest": "toot:FeatureRequest",
+      "FeatureAuthorization": "toot:FeatureAuthorization",
+      "FeaturedItem": "toot:FeaturedItem",
+      "QuoteRequest": "https://w3id.org/fep/044f#QuoteRequest",
+      "QuoteAuthorization": "https://w3id.org/fep/044f#QuoteAuthorization",
+      "featuredObject": {
+        "@id": "toot:featuredObject",
+        "@type": "@id"
+      },
+      "featuredObjectType": "toot:featuredObjectType",
+      "featureAuthorization": {
+        "@id": "toot:featureAuthorization",
+        "@type": "@id"
+      },
+      "interactionTarget": {
+        "@id": "toot:interactionTarget",
+        "@type": "@id"
+      },
+      "interactingObject": {
+        "@id": "toot:interactingObject",
+        "@type": "@id"
+      },
+      "schema": "http://schema.org#",
+      "PropertyValue": "schema:PropertyValue",
+      "value": "schema:value",
+      "fedibird": "http://fedibird.com/ns#",
+      "quote": {
+        "@id": "https://w3id.org/fep/044f#quote",
+        "@type": "@id"
+      },
+      "quoteAuthorization": {
+        "@id": "https://w3id.org/fep/044f#quoteAuthorization",
+        "@type": "@id"
+      },
+      "quoteUrl": {
+        "@id": "as:quoteUrl",
+        "@type": "@id"
+      },
+      "quoteUri": {
+        "@id": "fedibird:quoteUri",
+        "@type": "@id"
+      },
+      "_misskey_quote": {
+        "@id": "https://misskey-hub.net/ns#_misskey_quote",
+        "@type": "@id"
+      },
+      "gts": "https://gotosocial.org/ns#",
+      "interactionPolicy": {
+        "@id": "gts:interactionPolicy",
+        "@type": "@id"
+      },
+      "canFeature": "gts:canFeature",
+      "canQuote": "gts:canQuote",
+      "automaticApproval": {
+        "@id": "gts:automaticApproval",
+        "@type": "@id"
+      },
+      "manualApproval": {
+        "@id": "gts:manualApproval",
+        "@type": "@id"
+      }
+    }
+  ],
+  "type": "Announce",
+  "id": "https://s.rimu.geek.nz/users/rimu#announce/34162822024180736",
+  "actor": "https://s.rimu.geek.nz/users/rimu",
+  "published": "2026-07-09T08:54:55.000Z",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "cc": [
+    "https://s.rimu.geek.nz/users/rimu/followers"
+  ],
+  "object": "https://fosstodon.org/users/governa/statuses/116889112138031051"
+}

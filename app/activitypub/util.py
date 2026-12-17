@@ -4345,3 +4345,44 @@ def _activitypub_response(data, max_age=10):
     resp.content_type = 'application/activity+json'
     resp.headers.set('Cache-Control', f'public, max-age={max_age}')
     return resp
+
+
+def announced_content_not_in_announcing_community(community: Community, activity):
+    """For an Announced activity, the content must belong to the announcing community.
+
+    Returns True when the activity is content-related and its community cannot be
+    shown to be the announcing community (fail closed).  Non-content activities
+    (Follow, Announce of a URL, etc.) and feed-announced activities (community is
+    None) are not restricted here."""
+    if community is None:
+        return False
+    if activity['type'] == 'Undo' and isinstance(activity.get('object'), dict):
+        activity = activity['object']  # check the activity being undone (e.g. a Like)
+    if activity['type'] not in ('Create', 'Update', 'Like', 'Dislike', 'EmojiReact', 'PollVote', 'ChooseAnswer', 'Move', 'Lock'):
+        return False
+    obj = activity.get('object')
+    object_id = obj.get('id') if isinstance(obj, dict) else obj
+    if isinstance(object_id, str) and object_id:
+        content = find_liked_object(object_id)
+        if content is not None:
+            return content.community_id != community.id
+    # Content not known locally (e.g. a new Create): the community is named by
+    # audience/cc/to/target in the activity or its object - it must be the announcer
+    announcing_url = (community.ap_profile_id or '').lower()
+    rjs = [activity, activity['object']] if isinstance(activity.get('object'), dict) else [activity]
+    for rj in rjs:
+        for location in ('audience', 'cc', 'to', 'target'):
+            if location in rj:
+                ids = rj[location]
+                if isinstance(ids, str):
+                    ids = [ids]
+                if isinstance(ids, list):
+                    for c in ids:
+                        if isinstance(c, str) and not c.startswith('https://www.w3.org') and not c.endswith('/followers'):
+                            if c.lower() == announcing_url:
+                                return False
+    # Last resort: resolve the community from the content (e.g. inReplyTo parent)
+    content_community = find_community(activity)
+    if content_community is not None:
+        return content_community.id != community.id
+    return True

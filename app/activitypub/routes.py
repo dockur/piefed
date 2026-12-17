@@ -18,9 +18,9 @@ from app.activitypub.util import users_total, active_half_year, active_month, lo
     process_report, ensure_domains_match, resolve_remote_post, refresh_community_profile, \
     comment_model_to_json, restore_post_or_comment, ban_user, unban_user, \
     log_incoming_ap, find_community, site_ban_remove_data, community_ban_remove_data, verify_object_from_source, \
-    post_replies_for_ap, is_vote, find_instance_id, resolve_remote_post_from_search, proactively_delete_content, \
+    post_replies_for_ap, is_vote, resolve_remote_post_from_search, proactively_delete_content, \
     process_quote_boost, object_has_missing_fields, find_microblogging_community, process_microblog_announce, \
-    _activitypub_response, _local_blocklist_or_404
+    _activitypub_response, _local_blocklist_or_404, announced_content_not_in_announcing_community
 from app.blocklist.routes import show_blocklist
 from app.community.routes import show_community
 from app.community.util import send_to_remote_instance, send_to_remote_instance_fast
@@ -924,9 +924,19 @@ def process_inbox_request(request_json, store_ap_json):
                             remove_from_blocklist(blocklist, blocked_user.id, federate=False)
                         log_incoming_ap(id, log_type, APLOG_SUCCESS, saved_json)
                         return
+                    if not community and not feed and not blocklist:
+                        # Only a community, feed or blocklist may vouch for an unsigned inner activity.
+                        # An arbitrary Person must not be able to Announce activities as another actor.
+                        log_incoming_ap(id, APLOG_ANNOUNCE, APLOG_FAILURE, saved_json, 'Announce of an activity by an actor that is not a community, feed or blocklist')
+                        return
                     if not feed:
                         user = find_actor_or_create_cached(request_json['object']['actor'])
                         if user and isinstance(user, User):
+                            if user.is_local():
+                                # resolved after canonicalization, so this catches uppercase-host,
+                                # {"id": ...} and bare-name spellings of local actors too
+                                log_incoming_ap(id, APLOG_ANNOUNCE, APLOG_FAILURE, saved_json, 'Announced activity claimed a local actor')
+                                return
                             if user.banned:
                                 log_incoming_ap(id, APLOG_ANNOUNCE, APLOG_FAILURE, saved_json, f'{user.ap_id} is banned')
                                 return
@@ -940,6 +950,10 @@ def process_inbox_request(request_json, store_ap_json):
                     # core_activity is checked for its Type, but the original request_json is sometimes passed to any other functions
                     announced = True
                     core_activity = request_json['object']
+                    # The announcing community may only vouch for content in that community
+                    if announced_content_not_in_announcing_community(community, core_activity):
+                        log_incoming_ap(id, APLOG_ANNOUNCE, APLOG_FAILURE, saved_json, 'Announced activity content is not in the announcing community')
+                        return
                 else:
                     announced = False
                     core_activity = request_json
@@ -1698,6 +1712,10 @@ def process_inbox_request(request_json, store_ap_json):
                     if 'target' in core_activity:
                         target = core_activity['target']
                         if target.count('/') < 4:  # site ban
+                            if announced:
+                                # legitimate site bans are sent directly, not Announced
+                                log_incoming_ap(id, APLOG_USERBAN, APLOG_FAILURE, saved_json, 'Announced site bans are not accepted')
+                                return
                             if not blocker.is_instance_admin():
                                 log_incoming_ap(id, APLOG_USERBAN, APLOG_FAILURE, saved_json, 'Does not have permission')
                                 return
@@ -1947,6 +1965,10 @@ def process_inbox_request(request_json, store_ap_json):
                         # (no removeData field in an undo/ban - cannot restore without knowing if deletion was part of ban, or different moderator action)
                         target = core_activity['object']['target']
                         if target.count('/') < 4:  # undo of site ban
+                            if announced:
+                                # legitimate site unbans are sent directly, not Announced
+                                log_incoming_ap(id, APLOG_USERBAN, APLOG_FAILURE, saved_json, 'Announced site unbans are not accepted')
+                                return
                             if not unblocker.is_instance_admin():
                                 log_incoming_ap(id, APLOG_USERBAN, APLOG_FAILURE, saved_json, 'Does not have permission')
                                 return
