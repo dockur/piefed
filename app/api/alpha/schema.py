@@ -1296,6 +1296,12 @@ class LikeCommentRequest(DefaultSchema):
     emoji = fields.String()
 
 
+class VoteCommentRequest(DefaultSchema):
+    comment_id = fields.Integer(required=True)
+    private = fields.Boolean(metadata={"description": "private votes are not federated to other instances", "default": False})
+    emoji = fields.String()
+
+
 class SaveCommentRequest(DefaultSchema):
     comment_id = fields.Integer(required=True)
     save = fields.Boolean(required=True)
@@ -1457,6 +1463,12 @@ class LikePostRequest(DefaultSchema):
     post_id = fields.Integer(required=True)
     score = fields.Integer(required=True)
     private = fields.Boolean()
+    emoji = fields.String()
+
+
+class VotePostRequest(DefaultSchema):
+    post_id = fields.Integer(required=True)
+    private = fields.Boolean(metadata={"description": "private votes are not federated to other instances", "default": False})
     emoji = fields.String()
 
 

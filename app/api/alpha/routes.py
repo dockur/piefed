@@ -20,7 +20,8 @@ from app.api.alpha.utils.misc import get_search, get_resolve_object, get_suggest
 from app.api.alpha.utils.post import get_post_list, get_post, post_post_like, put_post_save, put_post_subscribe, \
     post_post, put_post, post_post_delete, post_post_report, post_post_lock, post_post_feature, post_post_remove, \
     post_post_mark_as_read, get_post_replies, get_post_like_list, put_post_set_flair, get_post_list2, post_poll_vote, \
-    post_post_hide, get_post_report_list, put_post_report_resolve, get_scheduled_post, get_scheduled_post_list
+    post_post_hide, get_post_report_list, put_post_report_resolve, get_scheduled_post, get_scheduled_post_list, \
+    post_post_vote
 from app.api.alpha.utils.private_message import get_private_message_list, post_private_message, \
     post_private_message_mark_as_read, get_private_message_conversation, put_private_message, post_private_message_delete, \
     post_private_message_report, post_leave_conversation, get_private_message_report_list, \
@@ -29,7 +30,7 @@ from app.api.alpha.utils.private_message import get_private_message_list, post_p
 from app.api.alpha.utils.reply import get_reply_list, post_reply_like, put_reply_save, put_reply_subscribe, post_reply, \
     put_reply, post_reply_delete, post_reply_report, post_reply_remove, post_reply_mark_as_read, get_reply, \
     post_reply_lock, get_reply_like_list, post_reply_mark_as_answer, get_reply_report_list, post_reply_distinguish, \
-    put_reply_report_resolve
+    put_reply_report_resolve, post_reply_vote
 from app.api.alpha.utils.site import get_site, post_site_block, get_federated_instances, get_site_instance_chooser, \
     get_site_instance_chooser_search, get_site_version, get_site_metadata
 from app.api.alpha.utils.topic import get_topic_list, put_topic_subscribe
@@ -779,6 +780,32 @@ def post_alpha_post_like(data):
     return GetPostResponse().load(post_post_like(auth, data))
 
 
+@post_bp.route('/post/upvote', methods=['POST'])
+@post_bp.doc(summary="Upvote a post. Repeating the request leaves the upvote in place.")
+@post_bp.arguments(VotePostRequest)
+@post_bp.response(200, GetPostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+@auth_required_if_private
+def post_alpha_post_upvote(data):
+    if not enable_api():
+        return abort(400, message="alpha api is not enabled")
+    auth = request.headers.get('Authorization')
+    return GetPostResponse().load(post_post_vote(auth, data, 'upvote'))
+
+
+@post_bp.route('/post/downvote', methods=['POST'])
+@post_bp.doc(summary="Downvote a post. Repeating the request leaves the downvote in place.")
+@post_bp.arguments(VotePostRequest)
+@post_bp.response(200, GetPostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+@auth_required_if_private
+def post_alpha_post_downvote(data):
+    if not enable_api():
+        return abort(400, message="alpha api is not enabled")
+    auth = request.headers.get('Authorization')
+    return GetPostResponse().load(post_post_vote(auth, data, 'downvote'))
+
+
 @post_bp.route('/post/save', methods=['PUT'])
 @post_bp.doc(summary="Save or unsave a post.")
 @post_bp.arguments(SavePostRequest)
@@ -1084,6 +1111,32 @@ def post_alpha_comment_like(data):
     auth = request.headers.get('Authorization')
     resp = post_reply_like(auth, data)
     return GetCommentResponse().load(resp)
+
+
+@reply_bp.route('/comment/upvote', methods=['POST'])
+@reply_bp.doc(summary="Upvote a comment. Repeating the request leaves the upvote in place.")
+@reply_bp.arguments(VoteCommentRequest)
+@reply_bp.response(200, GetCommentResponse)
+@reply_bp.alt_response(400, schema=DefaultError)
+@auth_required_if_private
+def post_alpha_comment_upvote(data):
+    if not enable_api():
+        return abort(400, message="alpha api is not enabled")
+    auth = request.headers.get('Authorization')
+    return GetCommentResponse().load(post_reply_vote(auth, data, 'upvote'))
+
+
+@reply_bp.route('/comment/downvote', methods=['POST'])
+@reply_bp.doc(summary="Downvote a comment. Repeating the request leaves the downvote in place.")
+@reply_bp.arguments(VoteCommentRequest)
+@reply_bp.response(200, GetCommentResponse)
+@reply_bp.alt_response(400, schema=DefaultError)
+@auth_required_if_private
+def post_alpha_comment_downvote(data):
+    if not enable_api():
+        return abort(400, message="alpha api is not enabled")
+    auth = request.headers.get('Authorization')
+    return GetCommentResponse().load(post_reply_vote(auth, data, 'downvote'))
 
 
 @reply_bp.route('/comment/save', methods=['PUT'])
