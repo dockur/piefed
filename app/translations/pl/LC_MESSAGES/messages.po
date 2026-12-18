@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-10-29 22:19+1300\n"
-"PO-Revision-Date: 2026-11-13 20:14+0000\n"
+"PO-Revision-Date: 2026-12-16 12:58+0000\n"
 "Last-Translator: INeedMana <szyszko@wir.pl>\n"
 "Language: pl\n"
 "Language-Team: Polish <http://translate.piefed.social/projects/piefed/main-"
@@ -2823,7 +2823,7 @@ msgstr "Zakończ głosowanie po"
 
 #: app/community/forms.py:500
 msgid "Accept votes from this instance only"
-msgstr "Zezwalaj na głosy tylko z tych instancji"
+msgstr "Zezwalaj na głosy tylko z tej instancji"
 
 #: app/community/forms.py:522
 msgid "Polls can't be scheduled more than once"
@@ -7543,7 +7543,7 @@ msgstr "Aby zalogować się do PieFed, wybierz jedna z instancji:"
 
 #: app/templates/auth/register.html:77 app/templates/auth/register.html:79
 msgid "List of open PieFed instances"
-msgstr "Lista otwartych instancji Piefed"
+msgstr "Lista otwartych instancji PieFed"
 
 #: app/templates/auth/register.html:77 app/templates/auth/register.html:79
 msgid "Try PieFed"
