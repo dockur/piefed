@@ -1466,7 +1466,7 @@ def site_instance_chooser_view():
 def federated_instances_view():
     # Get initial list of instances, but some allowed/banned instance may be missing
     instances = Instance.query.filter(Instance.id != 1).all()
-    instance_domains = [instance.domain for instance in instances]
+    instance_domains = {instance.domain for instance in instances}
 
     new_instances_added = False
 
@@ -1478,6 +1478,7 @@ def federated_instances_view():
             if allowed_instance.domain not in instance_domains:
                 # Add the domain to the Instance table
                 new_allowed_instances_added = True
+                instance_domains.add(allowed_instance.domain)
                 new_instance = Instance(domain=allowed_instance.domain)
                 db.session.add(new_instance)
 
@@ -1493,6 +1494,7 @@ def federated_instances_view():
             if banned_instance.domain not in instance_domains:
                 # Add the domain to the Instance table
                 new_banned_instances_added = True
+                instance_domains.add(banned_instance.domain)
                 new_instance = Instance(domain=banned_instance.domain)
                 db.session.add(new_instance)
 

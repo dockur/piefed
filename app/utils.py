@@ -3513,9 +3513,11 @@ def download_defeds(defederation_subscription_id: int, domain: str):
 @celery.task
 def download_defeds_worker(defederation_subscription_id: int, domain: str):
     session = get_task_session()  # noqa: F811
-    allowed_instances = [instance.domain for instance in session.query(AllowedInstances).all()]
+    allowed_instances = {instance.domain for instance in session.query(AllowedInstances).all()}
+    banned_instances = {instance.domain for instance in session.query(BannedInstances).all()}
     for defederation_url in retrieve_defederation_list(domain):
-        if defederation_url not in allowed_instances:
+        if defederation_url not in allowed_instances and defederation_url not in banned_instances:
+            banned_instances.add(defederation_url)
             session.add(BannedInstances(domain=defederation_url, reason='auto', subscription_id=defederation_subscription_id))
     session.commit()
     session.close()
