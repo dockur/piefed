@@ -360,11 +360,12 @@ def report_reply(reply, input, src, auth=None):
                     db.session.add(notification)
                     already_notified.add(mod.user_id)
             else:
-                if not report_remote:
-                    if moderator.instance_id != suspect_user.instance_id and moderator.instance_id != reply.community.instance_id:
+                if (moderator.instance.software or '').lower() != 'lemmy':   # Lemmy mods don't receive reports from remote instances and any reports sent there get escalated to admins, which they find annoying
+                    if not report_remote:
+                        if moderator.instance_id != suspect_user.instance_id and moderator.instance_id != reply.community.instance_id:
+                            remote_instance_ids.add(moderator.instance_id)
+                    else:
                         remote_instance_ids.add(moderator.instance_id)
-                else:
-                    remote_instance_ids.add(moderator.instance_id)
 
     if notify_admins:
         for admin in Site.admins():
@@ -379,11 +380,9 @@ def report_reply(reply, input, src, auth=None):
     # Lemmy doesn't process or generate Announce / Flag, so Flags also have to be sent from here to user's and community's instances
     if report_remote:
         if not reply.community.is_local():
-            if reply.community_id not in remote_instance_ids: # very unlikely, since it will typically have mods on same instance.
-                remote_instance_ids.add(reply.community.instance_id)
+            remote_instance_ids.add(reply.community.instance_id)
         if not suspect_user.is_local():
-            if suspect_user.instance_id not in remote_instance_ids:
-                remote_instance_ids.add(suspect_user.instance_id)
+            remote_instance_ids.add(suspect_user.instance_id)
 
     reply.reports += 1
     db.session.commit()
