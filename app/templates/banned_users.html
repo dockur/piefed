@@ -1,0 +1,40 @@
+{% if theme() != 'piefed' and file_exists('app/templates/themes/' + theme() + '/base.html') -%}
+    {% extends 'themes/' + theme() + '/base.html' -%}
+{% else -%}
+    {% extends "base.html" -%}
+{% endif -%}
+
+{% block app_content %}
+<div class="row">
+    <main class="col-12 col-lg-8 position-relative main_pane">
+        <h1>{{ title }}</h1>
+
+        <div class="table-responsive-sm pt-4">
+        <table class="table table-striped">
+            <tr>
+               <th>{{ _('User') }}</th>
+               <th>{{ _('Modlog') }}</th>
+            </tr>
+            {% for user in users %}
+                <tr>
+                    <td><a href="{{ url_for('activitypub.user_profile', actor=user.link()) }}">{{ user.lemmy_link() }}</a></td>
+                    <td><a href="{{ url_for('main.modlog', suspect_user_name=user.lemmy_link()) }}">{{ _('View') }}</a></td>
+                </tr>
+            {% endfor %}
+        </table>
+    </div>
+        <nav aria-label="{{ _('Pagination') }}" class="mt-4" role="navigation">
+        {% if prev_url %}
+            <a href="{{ prev_url }}" class="btn btn-primary" rel="nofollow">
+                <span aria-hidden="true">&larr;</span> {{ _('Previous page') }}
+            </a>
+        {% endif %}
+        {% if next_url %}
+            <a href="{{ next_url }}" class="btn btn-primary" rel="nofollow">
+                {{ _('Next page') }} <span aria-hidden="true">&rarr;</span>
+            </a>
+        {% endif %}
+        </nav>
+    </main>
+</div>
+{% endblock %}
