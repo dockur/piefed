@@ -216,3 +216,5 @@ class Config(object):
     CHAN_DETECTION_ENDPOINT = os.environ.get('CHAN_DETECTION_ENDPOINT') or ''
 
     PRIVACY_MODE = os.environ.get('PRIVACY_MODE') or 'strong'
+
+    SHOW_TRANSPARENCY = os.environ.get('SHOW_TRANSPARENCY') or False

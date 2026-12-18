@@ -1,0 +1,183 @@
+{% if theme() != 'piefed' and file_exists('app/templates/themes/' + theme() + '/base.html') -%}
+    {% extends 'themes/' + theme() + '/base.html' -%}
+{% else -%}
+    {% extends "base.html" -%}
+{% endif -%}
+
+{% block app_content %}
+<div class="row">
+    <main class="col-12 col-lg-8 position-relative main_pane">
+        <h1>{{ title }}</h1>
+        <p>{{ _('Various details about %(server_name)s settings, including which content is hidden or moderated.', server_name=server_name) }}</p>
+
+        <h2>{{ _('Federation') }}</h2>
+        <div class="table-responsive-sm mb-4">
+            <table class="table table-striped">
+                <tr>
+                    <th>{{ _('Setting') }}</th>
+                    <th>{{ _('Value') }}</th>
+                </tr>
+                <tr>
+                    <td>{{ _('Federates') }}</td>
+                    <td>{% if use_allowlist %}{{ _('Only with allowed instances (allowlist)') }}{% else %}{{ _('With everyone except blocked instances') }} (<a href="{{ url_for('instance.list_instances', filters='blocked') }}">{{ _('blocklist') }}</a>){% endif %}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Follows defederations by') }}</td>
+                    <td>{{ defederation_subscriptions | join(', ') if defederation_subscriptions else _('None') }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <h3>{{ _('Spam filter') }}</h3>
+        <div class="table-responsive-sm mb-4">
+            <table class="table table-striped">
+                <tr>
+                    <th>{{ _('Setting') }}</th>
+                    <th>{{ _('Value') }}</th>
+                </tr>
+                <tr>
+                    <td>{{ _('Discard all posts, comments and PMs with these phrases') }}</td>
+                    <td>{{ blocked_phrases | join(', ') if blocked_phrases else _('None') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Discard all posts and comments by users with these words in their name') }}</td>
+                    <td>{{ blocked_actor_words | join(', ') if blocked_actor_words else _('None') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Discard all posts and comments by users with these phrases in their bio') }}</td>
+                    <td>{{ blocked_actor_bio | join(', ') if blocked_actor_bio else _('None') }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <h2>{{ _('Blocks') }}</h2>
+        <p>{{ _('These pages show what is blocked, hidden or moderated on this instance.') }}</p>
+        <ul>
+            <li><a href="{{ url_for('instance.list_instances', filters='blocked') }}">{{ _('Blocked instances') }}</a> - {{ _('Instances that we do not federate with.') }}</li>
+            <li><a href="{{ url_for('instance.list_instances', filters='silenced') }}">{{ _('Silenced instances') }}</a> - {{ _('Discoverability of communities on these instances is limited.') }}</li>
+            <li><a href="{{ url_for('main.banned_communities') }}">{{ _('Banned communities') }}</a> - {{ _('Communities banned on this instance.') }}</li>
+            <li><a href="{{ url_for('main.banned_users') }}">{{ _('Banned users') }}</a> - {{ _('Accounts banned on this instance.') }}</li>
+            <li><a href="{{ url_for('domain.domains_blocked_list') }}">{{ _('Blocked domains') }}</a> - {{ _('Domains blocked on this instance.') }}</li>
+            <li><a href="{{ url_for('tag.tags_blocked_list') }}">{{ _('Hidden tags') }}</a> - {{ _('excluded from the Recent Tags list.') }}</li>
+            <li><a href="{{ url_for('main.community_content_retention') }}">{{ _('Content retention') }}</a> - {{ _('Communities where old content is automatically deleted, and after how long.') }}</li>
+            <li><a href="{{ url_for('main.modlog') }}">{{ _('Moderation log') }}</a> - {{ _('All moderation actions on all instances.') }}</li>
+        </ul>
+
+        {% if onboarding_blocks is not none %}
+        <h3>{{ _('Default blocks for new accounts') }}</h3>
+        <p>{{ _('People can choose to remove these if they prefer.') }}</p>
+        <div class="table-responsive-sm">
+            <table class="table table-striped">
+                <tr>
+                    <th>{{ _('Type') }}</th>
+                    <th>{{ _('Blocked by default') }}</th>
+                </tr>
+                <tr>
+                    <td>{{ _('Instances') }}</td>
+                    <td>{{ onboarding_blocks.instances | join(', ') if onboarding_blocks.instances else _('None') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Domains') }}</td>
+                    <td>{{ onboarding_blocks.domains | join(', ') if onboarding_blocks.domains else _('None') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Communities') }}</td>
+                    <td>{{ onboarding_blocks.communities | join(', ') if onboarding_blocks.communities else _('None') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Users') }}</td>
+                    <td>{{ onboarding_blocks.users | join(', ') if onboarding_blocks.users else _('None') }}</td>
+                </tr>
+            </table>
+        </div>
+        {% endif %}
+        
+        <h2>{{ _('Accounts and communities') }}</h2>
+        <div class="table-responsive-sm mb-4">
+            <table class="table table-striped">
+                <tr>
+                    <th>{{ _('Setting') }}</th>
+                    <th>{{ _('Value') }}</th>
+                </tr>
+                <tr>
+                    <td>{{ _('Sign-ups ignored from these countries') }}</td>
+                    <td>{{ signup_ignored_countries | join(', ') if signup_ignored_countries else _('None') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Who can create communities') }}</td>
+                    <td>{{ _('Admins only') if community_creation_admin_only else _('Any user older than 24h') }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <h3>{{ _('Moderation') }}</h3>
+        <div class="table-responsive-sm mb-4">
+            <table class="table table-striped">
+                <tr>
+                    <th>{{ _('Setting') }}</th>
+                    <th>{{ _('Value') }}</th>
+                </tr>
+                <tr>
+                    <td>{{ _('Mod log is public') }}</td>
+                    <td>{{ _('Yes') if public_modlog else _('No') }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <h2>{{ _('Misc') }}</h2>
+        <div class="table-responsive-sm mb-4">
+            <table class="table table-striped">
+                <tr>
+                    <th>{{ _('Setting') }}</th>
+                    <th>{{ _('Value') }}</th>
+                </tr>
+                <tr>
+                    <td>{{ _('Downvote policy') }}</td>
+                    <td>{% if downvotes_enabled %}{{ _('Allow downvotes') }}{% else %}{{ _('Downvotes disabled') }}{% endif %}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('NSFW communities allowed') }}</td>
+                    <td>{{ _('Yes') if nsfw_allowed else _('No') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('NSFL content allowed') }}</td>
+                    <td>{{ _('Yes') if nsfl_allowed else _('No') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('NSFW and NSFL content hidden in these countries') }}</td>
+                    <td>{{ nsfw_restricted_countries | join(', ') if nsfw_restricted_countries else _('None') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Reputation lowered for images matching the 4chan filter') }}</td>
+                    <td>{{ _('Feature removed in Aug 2026') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Comments with an em dash from new accounts are reported automatically') }}</td>
+                    <td>{{ _('Yes') if em_dash_reports else _('No') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Registration mode') }}</td>
+                    <td>{% if registration_mode == 'Open' %}{{ _('Open') }}{% elif registration_mode == 'RequireApplication' %}{{ _('Require application') }}{% else %}{{ _('Closed') }}{% endif %}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Automatically bans users banned by these instances') }}</td>
+                    <td>{{ auto_ban_instances | join(', ') if auto_ban_instances else _('None') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Auto-ban only if the ban reason contains one of these keywords') }}</td>
+                    <td>{{ auto_ban_keywords | join(', ') if auto_ban_keywords else _('None (every ban from a followed instance is applied)') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Automatically decline registrations referred from these sites') }}</td>
+                    <td>{{ auto_decline_referrers | join(', ') if auto_decline_referrers else _('None') }}</td>
+                </tr>
+                <tr>
+                    <td>{{ _('Banned IP addresses') }}</td>
+                    <td>{{ ip_ban_count }}</td>
+                </tr>
+            </table>
+        </div>
+
+    </main>
+</div>
+{% endblock %}

@@ -46,7 +46,8 @@ from app.utils import render_template, get_setting, request_etag_matches, return
     community_membership_private, favorite_communities, mimetype_from_url, check_anoobis, get_request, \
     store_files_in_s3, calculate_rss_cache_timeout, browse_allowed_if_weak_privacy
 from app.models import Community, CommunityMember, Post, Site, User, utcnow, Topic, Instance, \
-    Notification, Language, community_language, ModLog, Feed, FeedItem, CmsPage, BannedInstances, BotChallenge
+    Notification, Language, community_language, ModLog, Feed, FeedItem, CmsPage, BannedInstances, BotChallenge, \
+    DefederationSubscription, IpBan
 from app.ldap_utils import test_ldap_connection, sync_user_to_ldap, login_with_ldap
 from app.rss_extras import RSSFeed
 
@@ -1367,6 +1368,127 @@ def statistics(software=''):
             response.headers.set('Vary', 'Accept, Cookie, Accept-Language')
             response.headers.set('Cache-Control', 'private, max-age=15, must-revalidate')
     return response
+
+
+@bp.route('/transparency')
+def transparency():
+    if current_app.config['SHOW_TRANSPARENCY']:
+
+        site = g.site
+
+        def line_list(setting_value: str) -> list:
+            return [line.strip() for line in setting_value.split('\n') if line.strip()]
+
+        def country_list(setting_value: str) -> list:
+            return [c.upper() for c in line_list(setting_value)]
+
+        defederation_subscriptions = [sub.domain for sub in
+                                     db.session.query(DefederationSubscription).order_by(DefederationSubscription.domain).all()]
+
+        auto_ban_instance_ids = get_setting('auto_ban_instances', [])
+        auto_ban_instances = [instance.domain for instance in
+                              db.session.query(Instance).filter(Instance.id.in_(auto_ban_instance_ids)).order_by(Instance.domain).all()] \
+            if auto_ban_instance_ids else []
+        ip_ban_count = db.session.query(func.count(IpBan.id)).scalar()
+
+        onboarding_blocks = None
+        onboarding_plugin = plugins.get_loaded_plugins().get('piefed_onboarding')
+        if onboarding_plugin:
+            import importlib.util
+            config_spec = importlib.util.spec_from_file_location('piefed_onboarding_config', os.path.join(onboarding_plugin['path'], 'config.py'))   # Load config.py by path so the plugin's __init__.py is not executed again (it would re-register hooks).
+            if config_spec and config_spec.loader:
+                config_module = importlib.util.module_from_spec(config_spec)
+                config_spec.loader.exec_module(config_module)
+                plugin_config = config_module.config
+                onboarding_blocks = {
+                    'instances': plugin_config.get('instance_blocks') or [],
+                    'domains': plugin_config.get('domain_blocks') or [],
+                    'communities': plugin_config.get('community_blocks') or [],
+                    'users': plugin_config.get('user_blocks') or [],
+                }
+
+        response = make_response(render_template('transparency.html', title=_('Transparency'),
+                                   server_name=current_app.config['SERVER_NAME'],
+                                   downvotes_enabled=site.enable_downvotes,
+                                   nsfw_allowed=site.enable_nsfw,
+                                   nsfl_allowed=site.enable_nsfl,
+                                   nsfw_restricted_countries=country_list(get_setting('nsfw_country_restriction', '')),
+                                   em_dash_reports=get_setting('enable_report_em_dash_replies', True),
+                                   signup_ignored_countries=country_list(get_setting('auto_decline_countries', '')),
+                                   community_creation_admin_only=site.community_creation_admin_only,
+                                   public_modlog=get_setting('public_modlog', False),
+                                   use_allowlist=get_setting('use_allowlist', False),
+                                   defederation_subscriptions=defederation_subscriptions,
+                                   blocked_phrases=line_list(site.blocked_phrases or ''),
+                                   blocked_actor_words=line_list(get_setting('actor_blocked_words', '')),
+                                   blocked_actor_bio=line_list(get_setting('actor_bio_blocked_words', '')),
+                                   onboarding_blocks=onboarding_blocks,
+                                   registration_mode=site.registration_mode,
+                                   auto_ban_instances=auto_ban_instances,
+                                   auto_ban_keywords=line_list(get_setting('auto_ban_instances_keywords', '')),
+                                   auto_decline_referrers=line_list(site.auto_decline_referrers or ''),
+                                   ip_ban_count=ip_ban_count))
+
+        if not current_app.debug:
+            if current_user.is_anonymous:
+                response.headers.set('Vary', 'Accept, Accept-Language')
+                response.headers.set('Cache-Control', 'public, max-age=60')
+            else:
+                response.headers.set('Vary', 'Accept, Cookie, Accept-Language')
+                response.headers.set('Cache-Control', 'private, max-age=15, must-revalidate')
+        return response
+    else:
+        abort(404)
+
+
+@bp.route('/communities/banned')
+def banned_communities():
+    if current_app.config['SHOW_TRANSPARENCY']:
+        page = request.args.get('page', 1, type=int)
+        communities = Community.query.filter_by(banned=True).order_by(Community.name).\
+            paginate(page=page, per_page=100, error_out=False)
+        next_url = url_for('main.banned_communities', page=communities.next_num) if communities.has_next else None
+        prev_url = url_for('main.banned_communities', page=communities.prev_num) if communities.has_prev and page != 1 else None
+
+        return render_template('banned_communities.html', title=_('Banned communities'), communities=communities,
+                               next_url=next_url, prev_url=prev_url)
+    else:
+        abort(404)
+
+
+@bp.route('/users/banned')
+def banned_users():
+    if current_app.config['SHOW_TRANSPARENCY']:
+        page = request.args.get('page', 1, type=int)
+        users = User.query.filter_by(banned=True).order_by(User.user_name).\
+            paginate(page=page, per_page=100, error_out=False)
+        next_url = url_for('main.banned_users', page=users.next_num) if users.has_next else None
+        prev_url = url_for('main.banned_users', page=users.prev_num) if users.has_prev and page != 1 else None
+
+        return render_template('banned_users.html', title=_('Banned users'), users=users,
+                               next_url=next_url, prev_url=prev_url)
+    else:
+        abort(404)
+
+
+@bp.route('/communities/retention')
+def community_content_retention():
+    if current_app.config['SHOW_TRANSPARENCY']:
+        page = request.args.get('page', 1, type=int)
+        communities = Community.query.filter(Community.content_retention != -1).order_by(Community.name).\
+            paginate(page=page, per_page=100, error_out=False)
+        next_url = url_for('main.community_content_retention', page=communities.next_num) if communities.has_next else None
+        prev_url = url_for('main.community_content_retention', page=communities.prev_num) if communities.has_prev and page != 1 else None
+
+        retention_labels = {
+            7: _('1 week'), 14: _('2 weeks'), 28: _('1 month'), 56: _('2 months'), 84: _('3 months'),
+            168: _('6 months'), 365: _('1 year'), 730: _('2 years'), 1825: _('5 years'), 3650: _('10 years'),
+        }
+
+        return render_template('content_retention.html', title=_('Content retention'), communities=communities,
+                               retention_labels=retention_labels, next_url=next_url, prev_url=prev_url)
+    else:
+        abort(404)
 
 
 @bp.route('/r/random')

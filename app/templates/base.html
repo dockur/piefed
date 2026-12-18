@@ -281,9 +281,9 @@
                                       <li><a class="dropdown-item{{ ' active' if active_child == 'admin_content' }}" href="{{ url_for('admin.admin_content', show='spammy', days='3') }}">{{ _('Spam') }}</a></li>
                                       {% endif -%}
                                       <li><a class="dropdown-item{{ ' active' if active_child == 'modlog' }}" href="{{ url_for('main.modlog') }}">{{ _('Modlog') }}</a></li>
-                                        {% if debug_mode %}
-                                            <li><a class="dropdown-item{{ ' active' if active_child == 'dev_tools' }}" href="{{ url_for('dev.tools') }}">{{ _('Dev Tools') }}</a></li>
-                                        {% endif %}
+                                      {% if debug_mode %}
+                                          <li><a class="dropdown-item{{ ' active' if active_child == 'dev_tools' }}" href="{{ url_for('dev.tools') }}">{{ _('Dev Tools') }}</a></li>
+                                      {% endif %}
                                     </ul>
                                 </li>
                             {% endif %}
@@ -334,6 +334,9 @@
                     <a href="/about">{{ _("About") }}</a> | <a href="/donate">{{ _("Donate") }}</a> |
                     <a href="/instances">{{ _("Instances") }}</a> | <a href="/domains">{{ _("Domains") }}</a> |
                     <a href="/modlog">{{ _("Modlog") }}</a>
+                    {% if show_transparency %}
+                      | <a href="{{ url_for('main.transparency') }}">{{ _('Transparency') }}</a></li>
+                    {% endif %}
                 </p>
                 <p>
                     {% if g.site.tos_url -%}

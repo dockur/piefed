@@ -354,6 +354,7 @@ Copy `env.sample` to `.env` and edit it to suit your server. Each entry lists th
 - **HTTP_PROTOCOL** (string) - `https` by default; set to `http` during local development so features work without SSL.
 - **FLASK_APP** (string) - Entry point module name (`pyfedi.py`), used by the Flask CLI.
 - **FLASK_DEBUG** (string) - Set to `1` to enable the `/dev/tools` debugging page (development only).
+- **SHOW_TRANSPARENCY** (flag) - Enables the public `/transparency` page, which lists the instance's administration settings (downvote policy, NSFW/NSFL settings, spam filters, federation mode, default blocks for new accounts) alongside links to what is blocked, hidden or moderated. When unset, `/transparency` returns 404.
 
 ## Email
 
