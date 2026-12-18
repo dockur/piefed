@@ -23,6 +23,8 @@ BUNDLED_CONTEXTS = {
     'https://www.w3.org/ns/activitystreams': 'activitystreams.jsonld',
     'https://w3id.org/security/v1': 'security-v1.jsonld',
     'https://w3c-ccg.github.io/security-vocab/contexts/security-v1.jsonld': 'security-v1.jsonld',
+    'https://purl.archive.org/socialweb/webfinger': 'purl.jsonld',
+    'https://evanp.github.io/socialweb/webfinger.jsonld': 'purl.jsonld',
 }
 
 CACHE_TTL_SECONDS = 24 * 60 * 60
@@ -131,27 +133,42 @@ class JsonLdLoader:
 def download_bundled_contexts():
     """Re-download the bundled context files from their canonical URLs.
 
+    URLs sharing a filename (aliases of the same context, e.g. the w3id.org
+    redirect and its target) are all fetched and must return identical
+    documents; a mismatch raises ValueError and nothing is written for
+    that file.
+
     Returns a dict of filename -> source URL for each file written.
     """
-    written = {}
-    seen_files = set()
+    urls_by_file = {}
     for url, filename in BUNDLED_CONTEXTS.items():
-        if filename in seen_files:
-            continue  # e.g. the w3id.org redirect target shares a file with its alias
-        seen_files.add(filename)
-        response = httpx.get(
-            url,
-            headers={'Accept': 'application/ld+json, application/json'},
-            timeout=FETCH_TIMEOUT_SECONDS,
-            follow_redirects=True,
-        )
-        response.raise_for_status()
-        document = response.json()  # raises ValueError if the response is not JSON
-        if '@context' not in document:
-            raise ValueError(f'{url} did not return a JSON-LD context')
+        urls_by_file.setdefault(filename, []).append(url)
+
+    written = {}
+    for filename, urls in urls_by_file.items():
+        documents = []
+        for url in urls:
+            response = httpx.get(
+                url,
+                headers={'Accept': 'application/ld+json, application/json'},
+                timeout=FETCH_TIMEOUT_SECONDS,
+                follow_redirects=True,
+            )
+            response.raise_for_status()
+            document = response.json()  # raises ValueError if the response is not JSON
+            if '@context' not in document:
+                raise ValueError(f'{url} did not return a JSON-LD context')
+            documents.append((url, document))
+        source_url, document = documents[0]
+        for url, other in documents[1:]:
+            if other != document:
+                raise ValueError(
+                    f'{url} and {source_url} both map to {filename} '
+                    'but returned different documents'
+                )
         path = os.path.join(CONTEXTS_DIR, filename)
         with open(path, 'w', encoding='utf-8') as f:
             json.dump(document, f, indent=2, ensure_ascii=False)
             f.write('\n')
-        written[filename] = url
+        written[filename] = source_url
     return written
