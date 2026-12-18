@@ -38,6 +38,7 @@ document.addEventListener("DOMContentLoaded", function () {
         setupVotingDialogHandlers,
         setupKeyboardShortcuts,
         setupDynamicKeyboardShortcuts,
+        setupInlineReplyFocus,
         setupCommunityNameInput,
         setupCommunityConditionalFields,
         setupShowMoreLinks,
@@ -1991,6 +1992,17 @@ function setupDynamicKeyboardShortcuts() {
         if (!textarea.dataset.dynamicKeyboardSetup) {
             textarea.addEventListener('keydown', handleDynamicCtrlEnter);
             textarea.dataset.dynamicKeyboardSetup = 'true';
+        }
+    });
+}
+
+// If htmx loads a textarea (like for inline comment creation), autofocus on that textarea after swap fully loads
+function setupInlineReplyFocus() {
+    document.body.addEventListener('htmx:afterSettle', function(event) {
+        // Inline comment textarea has this id format
+        const textarea = event.detail.target.querySelector('textarea[id^="textarea_in_reply_to_"]');
+        if (textarea) {
+            textarea.focus();
         }
     });
 }
