@@ -2972,7 +2972,12 @@ class PostReply(db.Model):
             'ix_post_reply_community_posted_bot',
             'community_id', 'posted_at',
             postgresql_where=db.text('from_bot = false')
-        )
+        ),
+        db.Index(
+            'ix_post_reply_created_at_not_deleted',
+            'created_at',
+            postgresql_where=db.text('deleted = false')
+        ),
     )
 
     @classmethod
