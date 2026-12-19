@@ -8,14 +8,22 @@ jobs:
     runs-on: codeberg-small
     container:
       image: python:3.13      # full image: has gcc + libpq-dev, needed to build psycopg2
+    services:
+      # Some code paths need Redis: Celery queues tasks in it (no worker runs, so they are
+      # never executed) and redis_client.lock() is used e.g. when marking posts read.
+      redis:
+        image: redis:6.2
     env:
       FORCE_COLOR: "1"
       # Config reads these at import time; there is no .env in CI.
-      # The tests use SQLite + an in-memory cache, so Postgres/Redis are never contacted.
+      # The tests use SQLite + an in-memory cache, so Postgres is never contacted.
       SERVER_NAME: localhost
       SECRET_KEY: ci-only-not-secret
       DATABASE_URL: postgresql://ci:ci@127.0.0.1:1/ci
       CACHE_TYPE: SimpleCache
+      CACHE_REDIS_URL: redis://redis:6379/1       # "redis" = the service container's hostname
+      CELERY_BROKER_URL: redis://redis:6379/0
+      RESULT_BACKEND: redis://redis:6379/0
 
     steps:
       - name: Install Node.js (needed by the checkout action)
