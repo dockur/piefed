@@ -18,9 +18,37 @@ jobs:
       - name: Lint code with Ruff
         uses: docker://ghcr.io/astral-sh/ruff:0.12
         with:
-          args: check --target-version=py39
+          args: check --target-version=py312
 
       - name: Check code formatting with Ruff
         uses: docker://ghcr.io/astral-sh/ruff:0.12
         with:
-          args: format --diff --target-version=py39
+          args: format --diff --target-version=py312
+
+  pytest:
+    runs-on: codeberg-small
+    container:
+      image: python:3.13      # full image: has gcc + libpq-dev, needed to build psycopg2
+    env:
+      FORCE_COLOR: "1"
+      # Config reads these at import time; there is no .env in CI.
+      # The tests use SQLite + an in-memory cache, so Postgres/Redis are never contacted.
+      SERVER_NAME: localhost
+      SECRET_KEY: ci-only-not-secret
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:1/ci
+      CACHE_TYPE: SimpleCache
+
+    steps:
+      - name: Install Node.js (needed by the checkout action)
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends nodejs
+
+      - name: Checkout
+        uses: https://code.forgejo.org/actions/checkout@v4
+        with:
+          show-progress: "false"
+
+      - name: Install Python dependencies
+        run: pip install --quiet --root-user-action=ignore -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -p no:cacheprovider

@@ -9,7 +9,8 @@ class TestGalleryThumbnail(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         """load sample images once for all tests."""
-        os.chdir("..")                          # Change to project root directory to ensure image and font paths work
+        # Change to project root directory to ensure image and font paths work, regardless of where pytest was started
+        os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         cls.sample_dir = "testing_data/sample_pics"
         cls.image_paths = [
             os.path.join(cls.sample_dir, "DSC07922.JPG"),
