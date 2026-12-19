@@ -2825,8 +2825,8 @@ function setupCodeBlockCopy() {
     var button = document.createElement('button');
     button.classList.add("btn");
     button.appendChild(copyIcon(fontSize, color));
-    button.addEventListener("click", function(event){ buttonHandlerCopy(event.target.parentElement); });
-    button.addEventListener("tap", function(event){ buttonHandlerCopy(event.target.parentElement); });
+    button.addEventListener("click", function(event){ buttonHandlerCopy(event.currentTarget); });
+    button.addEventListener("tap", function(event){ buttonHandlerCopy(event.currentTarget); });
 
     // place the button at the beginning/end of the code block
     // depending on whether it is a multi-line block or an inline block
