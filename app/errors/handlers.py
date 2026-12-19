@@ -1,4 +1,5 @@
 from flask import render_template, request
+from flask_babel import _
 
 from app import db
 from app.errors import bp
@@ -23,7 +24,7 @@ def not_found_error(error):
         return render_template('cms_page.html', page=cms_page)
 
     # Fall back to standard 404 page
-    return 'not found', 404
+    return _('The page your browser tried to load could not be found.'), 404
 
 
 @bp.app_errorhandler(500)
