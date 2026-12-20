@@ -5,13 +5,14 @@ import os
 import shutil
 import time
 
-from flask import Response, current_app, g, request
+from flask import Response, current_app, g, request, abort
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, REGISTRY, generate_latest
 from prometheus_client.core import GaugeMetricFamily
 
 from app import cache, celery
 from app.constants import VERSION
 from app.metrics import bp
+from app.utils import ip_address
 
 REQUESTS_TOTAL = Counter('piefed_http_requests_total', 'Total HTTP requests', ['method', 'path', 'status'])
 REQUEST_DURATION = Histogram('piefed_http_request_duration_seconds', 'HTTP request latency', ['method', 'path'])
@@ -231,4 +232,20 @@ def metrics_teardown_request(exception):
 
 @bp.route('/metrics', methods=['GET'])
 def metrics():
+    if not current_app.config['ENABLE_METRICS']:
+        abort(404)
+
+    if allowed_ips := current_app.config['METRICS_ALLOWED_IPS']:
+        client_ip = ip_address()
+        allowed = False
+        for entry in allowed_ips.split(','):
+            entry = entry.strip()
+            if not entry:
+                continue
+            if client_ip == entry:
+                allowed = True
+
+        if not allowed:
+            abort(403)
+
     return Response(generate_latest(REGISTRY), content_type=CONTENT_TYPE_LATEST)

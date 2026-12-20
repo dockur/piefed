@@ -355,6 +355,8 @@ Copy `env.sample` to `.env` and edit it to suit your server. Each entry lists th
 - **FLASK_APP** (string) - Entry point module name (`pyfedi.py`), used by the Flask CLI.
 - **FLASK_DEBUG** (string) - Set to `1` to enable the `/dev/tools` debugging page (development only).
 - **SHOW_TRANSPARENCY** (flag) - Enables the public `/transparency` page, which lists the instance's administration settings (downvote policy, NSFW/NSFL settings, spam filters, federation mode, default blocks for new accounts) alongside links to what is blocked, hidden or moderated. When unset, `/transparency` returns 404.
+- **ENABLE_METRICS** (flag) - Enables the `/metrics` endpoint for Prometheus scraping, exposing HTTP request counts and latencies, site statistics (user/post/comment counts), Celery task states and queue depths, cache Redis key counts, and system load/disk usage. When unset, the metrics blueprint is not registered at all — no request hooks fire and `/metrics` returns 404.
+- **METRICS_ALLOWED_IPS** (string) - Comma-separated list of exact IP addresses allowed to access `/metrics` (e.g. `192.168.1.50,10.0.0.5`). When unset or empty, all IPs are allowed. Requests from non-matching IPs receive 404. Uses the same client IP detection as the rest of the app (`CF-Connecting-IP` / `X-Forwarded-For` / `remote_addr`).
 
 ## Email
 

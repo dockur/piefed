@@ -298,8 +298,9 @@ def create_app(config_class=Config):
     from app.dev import bp as dev_bp
     app.register_blueprint(dev_bp)
 
-    from app.metrics import bp as metrics_bp
-    app.register_blueprint(metrics_bp)
+    if app.config['ENABLE_METRICS']:
+        from app.metrics import bp as metrics_bp
+        app.register_blueprint(metrics_bp)
 
     from app.api.alpha import bp as app_api_bp
     app.register_blueprint(app_api_bp)

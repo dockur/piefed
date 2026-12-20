@@ -218,3 +218,7 @@ class Config(object):
     PRIVACY_MODE = os.environ.get('PRIVACY_MODE') or 'strong'
 
     SHOW_TRANSPARENCY = os.environ.get('SHOW_TRANSPARENCY') or False
+
+    ENABLE_METRICS = os.environ.get('ENABLE_METRICS') or False
+
+    METRICS_ALLOWED_IPS = os.environ.get('METRICS_ALLOWED_IPS') or ''
