@@ -3331,6 +3331,9 @@ class PostReply(db.Model):
                     vote_direction = 'upvote'
                 elif existing_vote.effect == -1:
                     vote_direction = 'downvote'
+            elif not existing_vote and vote_direction == 'reversal':
+                # No existing vote to reverse, just ignore
+                return None
             assert vote_direction == 'upvote' or vote_direction == 'downvote'
             undo = None
             if existing_vote:
