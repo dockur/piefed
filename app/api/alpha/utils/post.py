@@ -11,6 +11,7 @@ from app.constants import *
 from app.feed.routes import get_all_child_feed_ids
 from app.models import Post, Community, CommunityMember, utcnow, User, Feed, FeedItem, Topic, PostReply, PostVote, \
     CommunityFlair, read_posts, Poll, Report, hidden_posts
+from app.activitypub.util import find_microblogging_community
 from app.shared.post import vote_for_post, bookmark_post, remove_bookmark_post, subscribe_post, make_post, edit_post, \
     delete_post, restore_post, report_post, lock_post, sticky_post, mod_remove_post, mod_restore_post, mark_post_read, \
     vote_for_poll, hide_post
@@ -117,6 +118,8 @@ def get_post_list(auth, data, user_id=None, search_type='Posts') -> dict:
     post_query_criteria = []    # these will be combined using ' AND '.join(post_query_criteria) later on
     post_query_parameters = {}  # this dict will be used to do parameter substitution on the above query
     sql_order_by = []           # for sorting - build ORDER BY clause
+    
+    microblog_community = find_microblogging_community()  # This is handy to reference for filters later
 
     # As well as building a sqlalchemy query in the posts variable, build a plain text SQL query
     # This view will provide faster results most of the time but cannot be used for full-text searching - so we need both.
@@ -146,8 +149,9 @@ def get_post_list(auth, data, user_id=None, search_type='Posts') -> dict:
         posts = Post.query.filter(Post.deleted == False, Post.status > POST_STATUS_REVIEWING,
                                   Post.user_id.not_in(blocked_person_ids),
                                   or_(Post.domain_id == None, Post.domain_id.not_in(blocked_domain_ids)),
-                                  Post.community_id.not_in(blocked_community_ids)).\
-            join(Community, Community.id == Post.community_id).filter_by(ap_id=None)
+                                  Post.community_id.not_in(blocked_community_ids),
+                                  Post.community_id != microblog_community.id).\
+            join(Community, Community.id == Post.community_id).filter_by(ap_id=None).filter_by()
         post_query_criteria.append('c.ap_id is null')
     elif type == "Popular":
         posts = Post.query.filter(Post.deleted == False, Post.status > POST_STATUS_REVIEWING,
