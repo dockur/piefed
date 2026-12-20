@@ -146,7 +146,10 @@ def get_post_list(auth, data, user_id=None, search_type='Posts') -> dict:
         post_query_parameters['read_language_ids'] = tuple(read_language_ids)
 
     if type == "Local":
-        blocked_community_ids += (microblog_community.id,)
+        # Exclude microblogging community
+        post_query_criteria.append('p.community_id != :microblog_id')
+        post_query_parameters['microblog_id'] = microblog_community.id
+        
         posts = Post.query.filter(Post.deleted == False, Post.status > POST_STATUS_REVIEWING,
                                   Post.user_id.not_in(blocked_person_ids),
                                   or_(Post.domain_id == None, Post.domain_id.not_in(blocked_domain_ids)),
