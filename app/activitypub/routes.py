@@ -595,6 +595,11 @@ def community_profile(actor):
             abort(404)
 
 
+@bp.route('/c/<actor>/', methods=['GET'])
+def community_profile_slash(actor):
+    return redirect(url_for('activitypub.community_profile', actor=actor))
+
+
 @bp.route('/c/<actor>/subscribe', methods=['GET'])
 def community_profile_subscribe(actor):
     # For use by FEP 3b86, activity intents. See webfinger()
