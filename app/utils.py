@@ -410,12 +410,8 @@ def allowlist_html(html: str, a_target='_blank', test_env=False) -> str:
     clean_html = re_ruby.sub(r'<ruby>\1<rp>(</rp><rt>\2</rt><rp>)</rp></ruby>', clean_html)
 
     # replace :emoji: with images
-    emoji_replacements = get_emoji_replacements() if test_env is False else None
+    emoji_replacements, pattern = get_emoji_pattern() if test_env is False else (None, None)
     if emoji_replacements:
-        pattern = re.compile(
-            "|".join(re.escape(k) for k in emoji_replacements),
-            re.IGNORECASE
-        )
         try:
             clean_html = pattern.sub(
                 lambda m: "<img referrerpolicy='no-referrer' width=30 height=30 src='" + emoji_replacements[m.group(0).lower()] + "'>",
@@ -483,9 +479,9 @@ def allowlist_html(html: str, a_target='_blank', test_env=False) -> str:
             # Filter and sanitize attributes
             allowed_attrs = ['href', 'src', 'alt', 'class', 'id']
             
-            # Add image-specific attributes for enhanced-images markdown extra
+            # Add image-specific attributes
             if tag.name == 'img':
-                allowed_attrs.extend(['width', 'height', 'align', 'title', 'data-enhanced-img'])
+                allowed_attrs.extend(['width', 'height', 'align', 'title', 'data-enhanced-img', 'referrerpolicy'])
 
             if tag.name == 'video':
                 allowed_attrs.extend(['controls', 'loop', 'preload', 'autoplay', 'muted', 'playsinline',
@@ -542,6 +538,17 @@ def allowlist_html(html: str, a_target='_blank', test_env=False) -> str:
 
     return str(soup)
 
+
+_emoji_pattern_cache = (0.0, None, None)  # (expires_at, replacements, compiled pattern)
+
+def get_emoji_pattern():
+    global _emoji_pattern_cache
+    expires_at, replacements, pattern = _emoji_pattern_cache
+    if time.monotonic() >= expires_at:
+        replacements = get_emoji_replacements()
+        pattern = re.compile("|".join(re.escape(k) for k in replacements), re.IGNORECASE) if replacements else None
+        _emoji_pattern_cache = (time.monotonic() + 60, replacements, pattern)
+    return replacements, pattern
 
 def escape_non_html_angle_brackets(text: str) -> str:
     placeholder = gibberish(10)
@@ -4737,6 +4744,8 @@ def archive_post(post_id: int, s3_connection):
 
 
 def user_in_restricted_country(user: User) -> bool:
+    if user.is_admin_or_staff():
+        return False
     restricted_countries = get_setting('nsfw_country_restriction', '').split('\n')
     return user.ip_address_country and user.ip_address_country in [country_code.strip() for country_code in restricted_countries]
 

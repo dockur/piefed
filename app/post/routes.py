@@ -996,6 +996,7 @@ def post_options(post_id: int, offer_markdown_source: str):
 @bp.route('/post/<int:post_id>/comment/<int:comment_id>/options_menu', methods=['GET'])
 @block_bots
 def post_reply_options(post_id: int, comment_id: int):
+    block_honey_pot()
     post = Post.query.get_or_404(post_id)
     post_reply = PostReply.query.get_or_404(comment_id)
     if post.deleted or post_reply.deleted:
