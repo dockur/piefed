@@ -244,6 +244,34 @@ class CreatePostForm(FlaskForm):
         super().__init__(*args, **kwargs)
         self.timezone.choices = get_timezones()
 
+    def validate_tags(self, field):
+        if field.data:
+            stripped = field.data.strip()
+
+            tags_set = set()
+
+            for tag in stripped.split(','):
+                tag = tag.strip()
+
+                # Strip redundant leading #
+                if tag.startswith('#'):
+                    tag = tag[1:]
+
+                # There are rules in the masto-verse about hashtags that are allowed...check for them
+                # Can't be only numbers, no spaces, hyphens, or punctuation, unicode and underscores are allowed
+                allowed_tag = re.compile(r"^(?=[\w]*[^\W\d_])[\w]+$", re.U)
+                if not re.fullmatch(allowed_tag, tag):
+                    raise ValidationError(_l('Invalid characters in tag'))
+
+                # Deduplicate tags
+                if tag not in tags_set:
+                    tags_set.add(tag)
+
+            tags = list(tags_set)
+            field.data = ", ".join(tags)
+
+        return True
+
     def validate_nsfw(self, field):
         if g.site.enable_nsfw is False:
             if field.data:
@@ -298,7 +326,8 @@ class CreateVideoForm(CreatePostForm):
     image_file = FileField(_l('Video file (mp4 or webm)'), render_kw={'accept': 'video/mp4,video/webm'})    # do not change from image_file even though this is a video
 
     def validate(self, extra_validators=None) -> bool:
-        super().validate(extra_validators)
+        if not super().validate(extra_validators):
+            return False
 
         domain = domain_from_url(self.video_url.data, create=False)
         if domain and domain.banned:
@@ -312,7 +341,8 @@ class CreateImageForm(CreatePostForm):
     image_file = FileField(_l('Image'), validators=[DataRequired()], render_kw={'accept': 'image/*'})
 
     def validate(self, extra_validators=None) -> bool:
-        super().validate(extra_validators)
+        if not super().validate(extra_validators):
+            return False
 
         uploaded_file = request.files['image_file']
         if uploaded_file and uploaded_file.filename != '' and not uploaded_file.filename.endswith('.svg') and not uploaded_file.filename.endswith('.gif') and not uploaded_file.filename.endswith('.avif'):
@@ -360,7 +390,8 @@ class EditImageForm(CreateImageForm):
     image_file = FileField(_l('Image'), validators=[Optional()], render_kw={'accept': 'image/*'})
 
     def validate(self, extra_validators=None) -> bool:
-        super().validate(extra_validators)
+        if not super().validate(extra_validators):
+            return False
 
         if self.communities:
             community = Community.query.get(self.communities.data)
@@ -379,7 +410,8 @@ class CreateGalleryForm(CreatePostForm):
     images = FieldList(FormField(GalleryImageForm), min_entries=10)
 
     def validate(self, extra_validators=None) -> bool:
-        super().validate(extra_validators)
+        if not super().validate(extra_validators):
+            return False
 
         # Validate file sizes for each uploaded image (only checks entries with data)
         max_size_in_mb = 10 * 1024 * 1024  # 10 MB
@@ -431,7 +463,8 @@ class CreateEventForm(CreatePostForm):
         return True
 
     def validate(self, extra_validators=None) -> bool:
-        super().validate(extra_validators)
+        if not super().validate(extra_validators):
+            return False
 
         local_tz = ZoneInfo(self.event_timezone.data)
         local_start = self.start_datetime.data.replace(tzinfo=local_tz)
@@ -519,7 +552,8 @@ class CreatePollForm(CreatePostForm):
     choice_15 = StringField('Choice')
 
     def validate(self, extra_validators=None) -> bool:
-        super().validate(extra_validators)
+        if not super().validate(extra_validators):
+            return False
 
         # Polls shouldn't be scheduled more than once
         if self.repeat.data in ['daily', 'weekly', 'monthly']:
